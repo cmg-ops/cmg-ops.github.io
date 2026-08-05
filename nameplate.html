@@ -50,6 +50,23 @@
     border:1px solid var(--line);color:var(--white);padding:9px 16px;white-space:nowrap;
   }
   .donate a.dbtn:hover,.donate a.dbtn:focus-visible{background:var(--white);border-color:var(--white);color:#000}
+  .reqform{border:1px solid var(--line);margin-top:24px;padding:22px}
+  .reqform h3{margin:0 0 4px;font-size:16px;font-weight:600}
+  .reqform .sub{margin:0 0 16px;color:var(--grey);font-size:13px}
+  .reqform label{display:block;font-size:12px;color:var(--grey);margin:0 0 6px;letter-spacing:.03em}
+  .reqform input[type=text],.reqform input[type=email],.reqform textarea{
+    width:100%;box-sizing:border-box;background:var(--black);color:var(--white);
+    border:1px solid var(--line);padding:10px 12px;font-family:inherit;font-size:14px;margin-bottom:14px;
+  }
+  .reqform input:focus,.reqform textarea:focus{outline:none;border-color:var(--white)}
+  .reqform textarea{min-height:90px;resize:vertical}
+  .reqform .hp{position:absolute;left:-9999px;top:-9999px;width:1px;height:1px;overflow:hidden}
+  .reqform button{
+    font-family:inherit;font-size:13px;background:var(--white);color:var(--black);
+    border:1px solid var(--white);padding:10px 20px;cursor:pointer;
+  }
+  .reqform button:hover{opacity:.85}
+  .reqform .status{margin-top:12px;font-size:13px;color:var(--grey);min-height:18px}
   footer.site{
     border-top:1px solid var(--line);margin-top:24px;padding-top:16px;
     display:flex;flex-wrap:wrap;gap:6px 20px;justify-content:space-between;color:#666;font-size:12px;
@@ -154,6 +171,25 @@
       <a class="dbtn" href="https://buymeacoffee.com/dailyhobbyist">&#9749; Buy me a coffee</a>
       <a class="dbtn" href="https://patreon.com/Dailyhobbyist">&#9733; Patreon</a>
     </div>
+  </div>
+
+  <div class="reqform">
+    <h3>Request an improvement</h3>
+    <p class="sub">Found a bug or have an idea for this tool? Let me know.</p>
+    <form id="requestForm" action="https://api.web3forms.com/submit" method="POST">
+      <input type="hidden" name="access_key" value="2d5df17a-a41c-437b-bfcd-15564e579d4e">
+      <input type="hidden" name="subject" value="Nameplate Generator — improvement request">
+      <input type="hidden" name="from_name" value="Daily Hobbyist Tools">
+      <div class="hp"><label>Leave this empty</label><input type="text" name="botcheck"></div>
+      <label for="np_name">Name (optional)</label>
+      <input type="text" id="np_name" name="name" autocomplete="name">
+      <label for="np_email">Email (optional, if you'd like a reply)</label>
+      <input type="email" id="np_email" name="email" autocomplete="email">
+      <label for="np_msg">Your request</label>
+      <textarea id="np_msg" name="message" required></textarea>
+      <button type="submit">Send request</button>
+      <div class="status" id="np_status"></div>
+    </form>
   </div>
 
   <footer class="site">
@@ -1896,6 +1932,25 @@ if (document.fonts && document.fonts.load){
     .then(render).catch(render);
 }
 sync(); render();
+</script>
+<script>
+(function(){
+  var form=document.getElementById('requestForm');
+  var status=document.getElementById('np_status');
+  if(!form)return;
+  form.addEventListener('submit',function(e){
+    e.preventDefault();
+    status.textContent='Sending…';
+    var data=new FormData(form);
+    fetch('https://api.web3forms.com/submit',{method:'POST',body:data})
+      .then(function(r){return r.json();})
+      .then(function(res){
+        if(res.success){status.textContent='Thanks! Your request was sent.';form.reset();}
+        else{status.textContent='Something went wrong — please try again.';}
+      })
+      .catch(function(){status.textContent='Something went wrong — please try again.';});
+  });
+})();
 </script>
 </body>
 </html>
