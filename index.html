@@ -323,6 +323,20 @@
     color: var(--gray);
     margin-top: 24px;
   }
+
+  /* ---------- tools ---------- */
+  .tools { list-style: none; }
+  .tools li {
+    display: grid;
+    grid-template-columns: 200px 1fr auto;
+    gap: 16px;
+    align-items: baseline;
+    padding: 16px 10px;
+  }
+  .tools li:hover { background: var(--faint); }
+  .tools .name { font-weight: 700; font-size: 17px; }
+  .tools .desc { font-size: 15px; }
+  .tools .link { font-family: var(--mono); font-size: 13px; white-space: nowrap; }
   .channel-focus {
     font-family: var(--mono);
     font-size: 12px;
@@ -434,6 +448,7 @@
     .grid { grid-template-columns: 1fr 1fr; }
     .channels { grid-template-columns: 1fr; }
     .shop-grid { grid-template-columns: 1fr; }
+    .tools li { grid-template-columns: 1fr; gap: 4px; }
   }
   @media (max-width: 460px) {
     .grid { grid-template-columns: 1fr; }
@@ -465,6 +480,7 @@
           <li><a href="#shop">Shop</a></li>
           <li><a href="#music">Music</a></li>
           <li><a href="#videos">Videos</a></li>
+          <li><a href="#tools">Tools</a></li>
           <li><a href="#bump">Bump</a></li>
           <li><a href="#art">Art</a></li>
           <li><a href="#blog">Blog</a></li>
@@ -607,6 +623,26 @@
           </div>
         </div>
       </div>
+    </div>
+  </section>
+
+  <section id="tools">
+    <div class="wrap">
+      <p class="eyebrow">Browser tools &middot; free to use</p>
+      <h2>Tools</h2>
+      <p class="section-intro">Small web tools I built — they run right in your browser, nothing to install.</p>
+      <ul class="tools">
+        <li>
+          <span class="name">Image to SVG</span>
+          <span class="desc">Trace any image into a clean, scalable SVG vector — adjust and download.</span>
+          <a class="link" href="image-to-svg.html">Open tool &rarr;</a>
+        </li>
+        <li>
+          <span class="name">Nameplate Generator</span>
+          <span class="desc">Design a nameplate with inlaid text and export it as a 3D-printable STL.</span>
+          <a class="link" href="nameplate.html">Open tool &rarr;</a>
+        </li>
+      </ul>
     </div>
   </section>
 
