@@ -1,0 +1,1240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cut List Optimizer — DailyHobbyist</title>
+<meta name="description" content="Free browser-based cut list calculator. Enter your board sizes and the pieces you need, set your saw blade kerf, and get the cheapest cutting layout with the least waste. Nothing is uploaded.">
+<meta name="author" content="DailyHobbyist">
+<meta name="theme-color" content="#000000">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Cut List Optimizer — DailyHobbyist">
+<meta property="og:description" content="Enter your boards and your cuts, set the blade kerf, and get the cheapest cutting layout with the least waste. Free and browser-based.">
+<meta name="twitter:card" content="summary">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@300;400;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  /* --gold should match the accent used elsewhere on the site */
+  :root{ --black:#000; --white:#fff; --grey:#BBBBBB; --line:#333333; --gold:#C9A24B; }
+
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--black);color:var(--white)}
+  body{font-family:'Public Sans',system-ui,-apple-system,sans-serif;font-weight:300;
+    -webkit-font-smoothing:antialiased;line-height:1.5}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 22px 70px}
+
+  a{color:var(--white)}
+  code,.mono{font-family:'IBM Plex Mono',ui-monospace,monospace}
+
+  .sitebar{display:flex;justify-content:space-between;align-items:center;gap:16px;
+    padding:16px 0;border-bottom:1px solid var(--line);
+    font-size:12px;letter-spacing:.14em;text-transform:uppercase}
+  .sitebar a{color:var(--grey);text-decoration:none}
+  .sitebar a:hover{color:var(--white)}
+  .sitebar .mark{color:var(--white);font-weight:700;letter-spacing:.16em}
+
+  header{padding:30px 0 18px;border-bottom:1px solid var(--line)}
+  header h1{margin:0 0 8px;font-size:30px;font-weight:700;letter-spacing:-.01em}
+  header p{margin:0;color:var(--grey);font-size:14px}
+
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;
+    margin:22px 0 30px;padding:0;list-style:none}
+  @media (max-width:760px){.steps{grid-template-columns:1fr;gap:12px}}
+  .steps li{color:var(--grey);font-size:13px;line-height:1.5}
+  .steps b{display:block;color:var(--white);font-size:12px;letter-spacing:.14em;
+    text-transform:uppercase;margin-bottom:5px}
+  .steps b i{color:var(--gold);font-style:normal;margin-right:7px}
+
+  .cols{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:34px;align-items:start}
+  @media (max-width:940px){.cols{grid-template-columns:1fr;gap:26px}}
+
+  .panel{border:1px solid var(--line);padding:18px 18px 20px;margin-bottom:18px}
+  .panel > h2{margin:0 0 14px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;
+    font-weight:700;color:var(--white)}
+  .hint{color:var(--grey);font-size:12px;line-height:1.6;margin:0 0 14px}
+
+  label{display:block;font-size:11px;letter-spacing:.12em;text-transform:uppercase;
+    color:var(--grey);margin:0 0 6px}
+  input,select,textarea{width:100%;background:var(--black);color:var(--white);
+    border:1px solid var(--line);padding:10px 11px;font-size:14px;font-weight:300;
+    font-family:'IBM Plex Mono',ui-monospace,monospace;border-radius:0;min-height:42px}
+  textarea{font-size:13px;line-height:1.7;resize:vertical}
+  select{font-family:'Public Sans',sans-serif}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--white)}
+  input::placeholder,textarea::placeholder{color:#666}
+
+  .field{margin-bottom:14px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+
+  button{font-family:'Public Sans',sans-serif;cursor:pointer;border-radius:0}
+  .btn{display:inline-block;background:var(--black);color:var(--white);
+    border:1px solid var(--grey);padding:12px 20px;font-size:13px;letter-spacing:.08em;
+    text-transform:uppercase;text-decoration:none;text-align:center}
+  .btn:hover{border-color:var(--gold);color:var(--gold)}
+  .btn:active{background:var(--white);color:var(--black);border-color:var(--white)}
+  .btn.primary{background:var(--white);color:var(--black);border-color:var(--white);font-weight:600}
+  .btn.primary:hover{background:var(--gold);border-color:var(--gold);color:var(--black)}
+  .btn.small{padding:8px 13px;font-size:11px;letter-spacing:.1em}
+  .btn.ghost{border-color:var(--line);color:var(--grey)}
+  .btn.ghost:hover{border-color:var(--white);color:var(--white)}
+  .btnrow{display:flex;flex-wrap:wrap;gap:9px}
+
+  table.rows{width:100%;border-collapse:collapse}
+  table.rows th{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--grey);
+    font-weight:400;text-align:left;padding:0 0 6px}
+  table.rows td{padding:0 6px 8px 0;vertical-align:top}
+  table.rows td:last-child{padding-right:0;width:38px}
+  table.rows input{padding:9px 9px;min-height:38px;font-size:13px}
+  .xbtn{width:38px;height:38px;background:var(--black);border:1px solid var(--line);
+    color:var(--grey);font-size:16px;line-height:1;padding:0}
+  .xbtn:hover{border-color:var(--white);color:var(--white)}
+
+  .segbar{display:flex;border:1px solid var(--line);margin-bottom:14px}
+  .segbar button{flex:1;background:var(--black);color:var(--grey);border:none;
+    border-right:1px solid var(--line);padding:11px 4px;font-size:11px;letter-spacing:.08em;
+    text-transform:uppercase}
+  .segbar button:last-child{border-right:none}
+  .segbar button.on{background:var(--white);color:var(--black);font-weight:600}
+
+  .msg{border:1px solid var(--line);padding:12px 14px;font-size:13px;color:var(--grey);
+    line-height:1.6;margin-bottom:16px}
+  .msg.bad{border-color:var(--gold);color:var(--white)}
+  .msg b{color:var(--white)}
+
+  /* ---------- results ---------- */
+  #results{min-height:120px}
+  .empty{border:1px dashed var(--line);padding:44px 22px;text-align:center;color:var(--grey);
+    font-size:13px}
+
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);
+    border:1px solid var(--line);margin-bottom:20px}
+  @media (max-width:640px){.stats{grid-template-columns:repeat(2,1fr)}}
+  .stat{background:var(--black);padding:14px 14px 15px}
+  .stat span{display:block;font-size:10px;letter-spacing:.12em;text-transform:uppercase;
+    color:var(--grey);margin-bottom:5px}
+  .stat b{font-family:'IBM Plex Mono',monospace;font-size:19px;font-weight:500;color:var(--white)}
+  .stat b.gold{color:var(--gold)}
+
+  .shop{border:1px solid var(--line);padding:16px 18px;margin-bottom:22px}
+  .shop h3{margin:0 0 10px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:700}
+  .shop ul{margin:0;padding:0;list-style:none}
+  .shop li{display:flex;justify-content:space-between;gap:16px;padding:6px 0;
+    border-bottom:1px solid #1a1a1a;font-size:14px}
+  .shop li:last-child{border-bottom:none}
+  .shop li span:last-child{font-family:'IBM Plex Mono',monospace;color:var(--grey)}
+
+  .board{border:1px solid var(--line);padding:14px 16px 16px;margin-bottom:14px}
+  .board .bhead{display:flex;justify-content:space-between;align-items:baseline;gap:14px;
+    margin-bottom:11px;flex-wrap:wrap}
+  .board .bname{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--white);font-weight:600}
+  .board .bmeta{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--grey)}
+  .bar{display:flex;width:100%;height:46px;border:1px solid var(--grey);background:var(--black);
+    overflow:hidden}
+  .seg{position:relative;display:flex;align-items:center;justify-content:center;
+    border-right:1px solid var(--grey);overflow:hidden;min-width:0}
+  .seg:last-child{border-right:none}
+  .seg.piece{background:var(--black)}
+  .seg.piece small{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--white);
+    white-space:nowrap;padding:0 3px}
+  .seg.kerf{background:var(--gold);border-right:none;min-width:1px;flex:0 0 auto}
+  .seg.trim{background:repeating-linear-gradient(45deg,#222,#222 3px,#000 3px,#000 6px);
+    border-right:1px solid var(--grey);flex:0 0 auto;min-width:1px}
+  .seg.drop{background:repeating-linear-gradient(45deg,#1e1e1e,#1e1e1e 4px,#000 4px,#000 8px)}
+  .seg.drop small{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--grey);white-space:nowrap}
+  .cutlist{margin:10px 0 0;font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--grey);
+    line-height:1.8}
+  .cutlist b{color:var(--white);font-weight:500}
+
+  .legend{display:flex;flex-wrap:wrap;gap:16px;font-size:11px;color:var(--grey);
+    margin:4px 0 20px;letter-spacing:.04em}
+  .legend i{display:inline-block;width:22px;height:10px;margin-right:6px;vertical-align:middle;
+    border:1px solid var(--grey)}
+  .legend i.k{background:var(--gold);border-color:var(--gold)}
+  .legend i.d{background:repeating-linear-gradient(45deg,#1e1e1e,#1e1e1e 4px,#000 4px,#000 8px)}
+
+  /* ---------- support / form / footer ---------- */
+  .support{margin-top:56px;padding:22px 22px 24px;border:1px solid var(--line)}
+  .support h2{margin:0 0 8px;font-size:13px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--white);font-weight:700}
+  .support p{margin:0 0 16px;color:var(--grey);font-size:13px;line-height:1.65;max-width:62ch}
+  .support .links{display:flex;flex-wrap:wrap;gap:10px}
+  .support a{display:inline-block;padding:13px 20px;border:1px solid var(--grey);
+    color:var(--white);text-decoration:none;font-size:13px;letter-spacing:.08em;text-transform:uppercase}
+  .support a:hover{border-color:var(--gold);color:var(--gold)}
+  .support a:active{background:var(--white);color:var(--black);border-color:var(--white)}
+
+  .askbox{margin-top:18px;padding:22px 22px 24px;border:1px solid var(--line)}
+  .askbox h2{margin:0 0 8px;font-size:13px;letter-spacing:.14em;text-transform:uppercase;font-weight:700}
+  .askbox p{margin:0 0 16px;color:var(--grey);font-size:13px;line-height:1.65;max-width:62ch}
+  .askbox .hp{position:absolute;left:-9999px;opacity:0;height:0;width:0}
+  #askStatus{margin-top:12px;font-size:13px;color:var(--gold);min-height:19px}
+
+  footer{margin-top:36px;padding-top:22px;border-top:1px solid var(--line);
+    color:var(--grey);font-size:12px;line-height:1.8}
+  footer a{color:var(--grey)}
+  footer a:hover{color:var(--white)}
+  footer .row2{display:flex;flex-wrap:wrap;gap:6px 22px;margin-bottom:10px}
+
+  @media print{
+    body{background:#fff;color:#000}
+    .sitebar,.steps,#inputCol,.support,.askbox,footer,.noprint{display:none !important}
+    .cols{display:block}
+    .panel,.board,.shop,.stats,.stat{border-color:#999;background:#fff}
+    .stat b,.board .bname,.cutlist b,.shop li{color:#000}
+    .bar{border-color:#000}
+    .seg{border-right-color:#000}
+    .seg.piece small{color:#000}
+    .seg.kerf{background:#000}
+    .seg.drop{background:repeating-linear-gradient(45deg,#ddd,#ddd 4px,#fff 4px,#fff 8px)}
+    header h1{color:#000}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <nav class="sitebar">
+    <a href="index.html">&larr; Back to DailyHobbyist</a>
+    <span class="mark">Tools</span>
+  </nav>
+
+  <header>
+    <h1>Cut List Optimizer</h1>
+    <p>Least waste &middot; lowest cost &middot; blade kerf included</p>
+    <p style="margin-top:8px">Cutting up plywood or MDF instead?
+      Use the <a href="sheetcut.html">Sheet Cut Optimizer</a>.</p>
+  </header>
+
+  <ol class="steps">
+    <li><b><i>1</i>Pick your stock</b>Choose the board you're buying and list the lengths your
+        supplier sells, with prices if you want the cheapest answer.</li>
+    <li><b><i>2</i>List your cuts</b>Type every piece you need &mdash; quantity, length, and an
+        optional name like "Leg" or "Shelf".</li>
+    <li><b><i>3</i>Optimize</b>Get a board-by-board cutting diagram, a shopping list, and the
+        total cost and waste. Nothing leaves your browser.</li>
+  </ol>
+
+  <div class="cols">
+
+    <!-- ============================ INPUTS ============================ -->
+    <div id="inputCol">
+
+      <div class="panel">
+        <h2>Units</h2>
+        <div class="segbar" id="unitBar">
+          <button data-u="in" class="on">Inches</button>
+          <button data-u="ftin">Feet &amp; in</button>
+          <button data-u="mm">mm</button>
+          <button data-u="cm">cm</button>
+        </div>
+        <p class="hint" id="unitHint">Fractions are fine: type <code>24 1/2</code>, <code>36-3/8</code>,
+          <code>8'</code> or <code>2' 6 1/2"</code>.</p>
+      </div>
+
+      <div class="panel">
+        <h2>Stock material</h2>
+        <div class="field">
+          <label for="matSel">Board type</label>
+          <select id="matSel"></select>
+        </div>
+        <div class="grid2" id="customDims" style="display:none">
+          <div class="field">
+            <label for="cw">Width</label>
+            <input id="cw" placeholder="5 1/2">
+          </div>
+          <div class="field">
+            <label for="ct">Thickness</label>
+            <input id="ct" placeholder="3/4">
+          </div>
+        </div>
+        <p class="hint" id="matNote"></p>
+
+        <label>Lengths you can buy</label>
+        <table class="rows">
+          <thead><tr><th>Length</th><th>Price each</th><th>Max qty</th><th></th></tr></thead>
+          <tbody id="stockBody"></tbody>
+        </table>
+        <div class="btnrow" style="margin-top:6px">
+          <button class="btn small ghost" id="addStock">+ Length</button>
+          <button class="btn small ghost" id="commonLen">Common lengths</button>
+        </div>
+        <p class="hint" style="margin:12px 0 0">Leave <b>Price</b> blank and it optimises for the
+          fewest boards instead of the lowest cost. Leave <b>Max qty</b> blank for unlimited.</p>
+      </div>
+
+      <div class="panel">
+        <h2>Pieces you need</h2>
+        <table class="rows">
+          <thead><tr><th style="width:64px">Qty</th><th>Length</th><th>Name</th><th></th></tr></thead>
+          <tbody id="cutBody"></tbody>
+        </table>
+        <div class="btnrow" style="margin-top:6px">
+          <button class="btn small ghost" id="addCut">+ Piece</button>
+          <button class="btn small ghost" id="togglePaste">Paste a list</button>
+          <button class="btn small ghost" id="clearCuts">Clear</button>
+        </div>
+        <div id="pasteWrap" style="display:none;margin-top:14px">
+          <label for="pasteBox">One piece per line &mdash; <code>qty x length, name</code></label>
+          <textarea id="pasteBox" rows="6" placeholder="4 x 30 1/4, Legs
+2 x 42, Long rails
+2 x 16 1/2, Short rails
+28 3/8"></textarea>
+          <div class="btnrow" style="margin-top:8px">
+            <button class="btn small" id="importPaste">Add to list</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Saw settings</h2>
+        <div class="field">
+          <label for="kerfSel">Blade thickness (kerf)</label>
+          <select id="kerfSel"></select>
+        </div>
+        <div class="field" id="kerfCustomWrap" style="display:none">
+          <label for="kerfCustom">Custom kerf</label>
+          <input id="kerfCustom" placeholder="1/8">
+        </div>
+        <div class="field">
+          <label for="trimIn">Trim off each end of every board</label>
+          <input id="trimIn" value="0">
+        </div>
+        <div class="field">
+          <label for="goalSel">Optimise for</label>
+          <select id="goalSel">
+            <option value="cost">Lowest cost</option>
+            <option value="boards">Fewest boards</option>
+            <option value="waste">Least waste</option>
+          </select>
+        </div>
+        <p class="hint" style="margin:0">Every cut eats one blade width of material. A 1/8" kerf across
+          twenty cuts is 2 1/2" of wood &mdash; enough to cost you a whole board.</p>
+      </div>
+
+      <div class="btnrow">
+        <button class="btn primary" id="runBtn" style="flex:1">Optimize cut list</button>
+        <button class="btn ghost" id="demoBtn">Example</button>
+      </div>
+    </div>
+
+    <!-- ============================ RESULTS ============================ -->
+    <div id="outputCol">
+      <div id="messages"></div>
+      <div id="results">
+        <div class="empty">Your cutting layout will appear here.<br>
+          Add your boards and pieces, then press <b>Optimize cut list</b>.</div>
+      </div>
+      <div class="btnrow noprint" id="exportRow" style="display:none;margin-top:18px">
+        <button class="btn small" id="printBtn">Print</button>
+        <button class="btn small ghost" id="copyBtn">Copy as text</button>
+        <button class="btn small ghost" id="csvBtn">Download CSV</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= SUPPORT ================= -->
+  <section class="support">
+    <h2>Support this tool</h2>
+    <p>This calculator is free to use, and anything you build with it is yours. It's a one-person
+    hobby project, put together in whatever time is left over after the day job. If it saved you a
+    board or a trip back to the lumber yard, a small donation helps me keep building and sharing
+    free tools like it.</p>
+    <div class="links">
+      <a href="https://buymeacoffee.com/dailyhobbyist" target="_blank" rel="noopener">Buy me a coffee</a>
+      <a href="https://patreon.com/Dailyhobbyist" target="_blank" rel="noopener">Patreon</a>
+    </div>
+  </section>
+
+  <!-- ================= IMPROVEMENT REQUEST ================= -->
+  <section class="askbox">
+    <h2>Request an improvement</h2>
+    <p>Missing a board size, a feature, or a unit you need? Tell me and I'll look at adding it.</p>
+    <form id="askForm">
+      <input type="hidden" name="access_key" value="2d5df17a-a41c-437b-bfcd-15564e579d4e">
+      <input type="hidden" name="subject" value="Cut List Optimizer — improvement request">
+      <input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off">
+      <div class="grid2">
+        <div class="field">
+          <label for="askName">Your name</label>
+          <input id="askName" name="name" required>
+        </div>
+        <div class="field">
+          <label for="askEmail">Email</label>
+          <input id="askEmail" name="email" type="email" required>
+        </div>
+      </div>
+      <div class="field">
+        <label for="askMsg">What would you like it to do?</label>
+        <textarea id="askMsg" name="message" rows="4" required></textarea>
+      </div>
+      <button type="submit" class="btn">Send request</button>
+      <div id="askStatus"></div>
+    </form>
+  </section>
+
+  <footer>
+    <div class="row2">
+      <a href="index.html">DailyHobbyist home</a>
+      <a href="sheetcut.html">Sheet Cut Optimizer (plywood)</a>
+      <a href="image-to-svg.html">Image to SVG</a>
+      <a href="nameplate.html">Nameplate Generator</a>
+      <a href="https://www.youtube.com/@DailyHobbyist" target="_blank" rel="noopener">YouTube</a>
+    </div>
+    <div>Runs entirely in your browser &mdash; your cut list is never uploaded anywhere.
+      Always measure twice and check the layout against your own boards before cutting.</div>
+  </footer>
+</div>
+
+<script>
+/*===LOGIC-START===*/
+/* ---------------- units ----------------
+   Internal integer units:
+     imperial ('in','ftin')  -> 1/32 inch
+     metric   ('mm','cm')    -> 1/2 millimetre
+-----------------------------------------*/
+function isImp(u){ return u==='in' || u==='ftin'; }
+function unitScale(u){ return isImp(u) ? 32 : 2; }   // units per inch / per mm
+
+function parseNumFrac(s){
+  s = String(s).trim();
+  if(!s) return NaN;
+  let m = s.match(/^(\d*\.?\d*)\s*[-\s]\s*(\d+)\s*\/\s*(\d+)$/);
+  if(m && m[3] !== '0') return (m[1] ? parseFloat(m[1]) : 0) + parseInt(m[2],10)/parseInt(m[3],10);
+  m = s.match(/^(\d+)\s*\/\s*(\d+)$/);
+  if(m && m[2] !== '0') return parseInt(m[1],10)/parseInt(m[2],10);
+  m = s.match(/^\d*\.?\d+$/);
+  if(m) return parseFloat(s);
+  return NaN;
+}
+
+function parseImperialInches(str){
+  let s = String(str).toLowerCase()
+    .replace(/[\u201C\u201D\u2033"]/g,'"')
+    .replace(/[\u2018\u2019\u2032']/g,"'")
+    .replace(/feet|foot|ft\.?/g,"'")
+    .replace(/inches|inch|in\.?/g,'"')
+    .replace(/\s+/g,' ').trim();
+  if(!s) return NaN;
+  if(s.indexOf("'") !== -1){
+    const i = s.indexOf("'");
+    const f = parseNumFrac(s.slice(0,i));
+    if(isNaN(f)) return NaN;
+    let rest = s.slice(i+1).replace(/"/g,'').trim();
+    let inch = 0;
+    if(rest){ inch = parseNumFrac(rest); if(isNaN(inch)) return NaN; }
+    return f*12 + inch;
+  }
+  return parseNumFrac(s.replace(/"/g,'').trim());
+}
+
+function parseMetricMM(str, u){
+  let s = String(str).toLowerCase().replace(/\s+/g,'').trim();
+  if(!s) return NaN;
+  let m = s.match(/^(\d*\.?\d+)(mm|cm|m)?$/);
+  if(!m) return NaN;
+  let v = parseFloat(m[1]);
+  let mult = (u === 'cm') ? 10 : 1;
+  if(m[2] === 'mm') mult = 1;
+  else if(m[2] === 'cm') mult = 10;
+  else if(m[2] === 'm') mult = 1000;
+  return v * mult;
+}
+
+// -> integer internal units, or NaN
+function toUnits(str, u, mode){
+  if(str === null || str === undefined) return NaN;
+  const raw = String(str).trim();
+  if(!raw) return NaN;
+  const real = isImp(u) ? parseImperialInches(raw) : parseMetricMM(raw, u);
+  if(isNaN(real) || real < 0) return NaN;
+  const v = real * unitScale(u);
+  if(mode === 'up')   return Math.max(0, Math.ceil(v - 1e-9));
+  if(mode === 'down') return Math.max(0, Math.floor(v + 1e-9));
+  return Math.max(0, Math.round(v));
+}
+
+function fmtInchFrac(x){
+  let whole = Math.floor(x + 1e-9);
+  let n = Math.round((x - whole) * 32);
+  if(n === 32){ whole++; n = 0; }
+  if(n === 0) return String(whole);
+  let d = 32;
+  while(n % 2 === 0){ n /= 2; d /= 2; }
+  return (whole ? whole + ' ' : '') + n + '/' + d;
+}
+
+function fmtUnits(units, u){
+  if(isImp(u)){
+    const inches = units / 32;
+    if(u === 'ftin'){
+      const ft = Math.floor(inches / 12 + 1e-9);
+      const rem = inches - ft * 12;
+      if(ft === 0) return fmtInchFrac(rem) + '"';
+      if(Math.abs(rem) < 1e-9) return ft + "'";
+      return ft + "' " + fmtInchFrac(rem) + '"';
+    }
+    return fmtInchFrac(inches) + '"';
+  }
+  const mm = units / 2;
+  if(u === 'cm'){
+    let s = (mm / 10).toFixed(2).replace(/0+$/,'').replace(/\.$/,'');
+    return s + ' cm';
+  }
+  return (Math.round(mm * 10) / 10).toString() + ' mm';
+}
+
+/* ---------------- packing ----------------
+   Each piece of true length L occupies L + kerf, because every piece is
+   separated from the next by one blade width.  A board of usable length U
+   therefore holds pieces whose adjusted lengths sum to at most U + kerf
+   (the very last cut runs off the end of the board).
+-------------------------------------------*/
+function bestPattern(capAdj, types){
+  const items = [];
+  for(let ti = 0; ti < types.length; ti++){
+    const t = types[ti];
+    if(t.qty <= 0 || t.a > capAdj || t.a <= 0) continue;
+    let rem = Math.min(t.qty, Math.floor(capAdj / t.a));
+    let k = 1;
+    while(rem > 0){
+      const c = Math.min(k, rem);
+      items.push({ ti, count:c, w:t.a * c, v:t.a * c * 4096 - c });
+      rem -= c; k *= 2;
+    }
+  }
+  const empty = { counts:null, fillAdj:0, usedLen:0, nPieces:0 };
+  if(!items.length) return empty;
+
+  const cap = capAdj;
+  const dp = new Float64Array(cap + 1);
+  const take = new Uint8Array(items.length * (cap + 1));
+  for(let i = 0; i < items.length; i++){
+    const w = items[i].w, v = items[i].v, base = i * (cap + 1);
+    for(let c = cap; c >= w; c--){
+      const cand = dp[c - w] + v;
+      if(cand > dp[c]){ dp[c] = cand; take[base + c] = 1; }
+    }
+  }
+  const counts = new Array(types.length).fill(0);
+  let c = cap;
+  for(let i = items.length - 1; i >= 0; i--){
+    if(take[i * (cap + 1) + c]){ counts[items[i].ti] += items[i].count; c -= items[i].w; }
+  }
+  let fillAdj = 0, usedLen = 0, n = 0;
+  for(let ti = 0; ti < types.length; ti++){
+    if(counts[ti]){ fillAdj += counts[ti] * types[ti].a; usedLen += counts[ti] * types[ti].len; n += counts[ti]; }
+  }
+  if(n === 0) return empty;
+  return { counts, fillAdj, usedLen, nPieces:n };
+}
+
+function greedyPack(types0, stocks, kerf, goal, anyPrice){
+  const rem = types0.map(t => ({ len:t.len, a:t.a, qty:t.qty }));
+  const avail = stocks.map(s => s.qty);
+  const boards = [];
+  let guard = 0;
+  while(rem.some(t => t.qty > 0)){
+    if(++guard > 4000) break;
+    let best = null;
+    for(let si = 0; si < stocks.length; si++){
+      if(avail[si] <= 0) continue;
+      const s = stocks[si];
+      const capAdj = s.usable + kerf;
+      if(capAdj <= 0) continue;
+      const pat = bestPattern(capAdj, rem);
+      if(pat.nPieces === 0) continue;
+      let score;
+      if(goal === 'cost' && anyPrice) score = s.price / pat.usedLen;
+      else if(goal === 'waste')       score = capAdj - pat.fillAdj;
+      else                            score = -pat.usedLen;
+      const cand = { si, pat, score, price:s.price, used:pat.usedLen };
+      if(!best) best = cand;
+      else {
+        const d = score - best.score;
+        if(d < -1e-9) best = cand;
+        else if(Math.abs(d) <= 1e-9){
+          if(cand.price < best.price - 1e-9) best = cand;
+          else if(Math.abs(cand.price - best.price) <= 1e-9 && cand.used > best.used) best = cand;
+        }
+      }
+    }
+    if(!best) break;
+    const pieces = [];
+    for(let ti = 0; ti < best.pat.counts.length; ti++){
+      const n = best.pat.counts[ti];
+      for(let k = 0; k < n; k++) pieces.push(ti);
+      rem[ti].qty -= n;
+    }
+    if(avail[best.si] !== Infinity) avail[best.si]--;
+    boards.push({ si:best.si, pieces });
+  }
+  const unplaced = [];
+  for(let ti = 0; ti < rem.length; ti++) if(rem[ti].qty > 0) unplaced.push({ ti, qty:rem[ti].qty });
+  return { boards, unplaced };
+}
+
+function needOf(pieces, types, kerf){
+  let s = 0;
+  for(const ti of pieces) s += types[ti].a;
+  return s - kerf;
+}
+
+function downsizePass(res, types, stocks, kerf){
+  const used = stocks.map(() => 0);
+  res.boards.forEach(b => used[b.si]++);
+  let changed = true, guard = 0;
+  while(changed && guard++ < 60){
+    changed = false;
+    for(const b of res.boards){
+      const need = needOf(b.pieces, types, kerf);
+      let pick = b.si;
+      for(let si = 0; si < stocks.length; si++){
+        if(si === b.si) continue;
+        const s = stocks[si], c = stocks[pick];
+        if(s.usable < need) continue;
+        if(s.qty !== Infinity && used[si] >= s.qty) continue;
+        if(s.price < c.price - 1e-9 ||
+          (Math.abs(s.price - c.price) <= 1e-9 && s.len < c.len)) pick = si;
+      }
+      if(pick !== b.si){ used[b.si]--; used[pick]++; b.si = pick; changed = true; }
+    }
+  }
+}
+
+function mergePass(res, types, stocks, kerf){
+  let changed = true, guard = 0;
+  while(changed && guard++ < 40){
+    changed = false;
+    for(let i = 0; i < res.boards.length && !changed; i++){
+      for(let j = i + 1; j < res.boards.length; j++){
+        const combo = res.boards[i].pieces.concat(res.boards[j].pieces);
+        const need = needOf(combo, types, kerf);
+        const used = stocks.map(() => 0);
+        res.boards.forEach((b, k) => { if(k !== i && k !== j) used[b.si]++; });
+        let pick = -1;
+        for(let si = 0; si < stocks.length; si++){
+          const s = stocks[si];
+          if(s.usable < need) continue;
+          if(s.qty !== Infinity && used[si] >= s.qty) continue;
+          if(pick < 0 || s.price < stocks[pick].price - 1e-9 ||
+            (Math.abs(s.price - stocks[pick].price) <= 1e-9 && s.len < stocks[pick].len)) pick = si;
+        }
+        if(pick >= 0){
+          const before = stocks[res.boards[i].si].price + stocks[res.boards[j].si].price;
+          if(stocks[pick].price <= before + 1e-9){
+            res.boards[i] = { si:pick, pieces:combo };
+            res.boards.splice(j, 1);
+            changed = true;
+            break;
+          }
+        }
+      }
+    }
+  }
+}
+
+function tally(res, types, stocks){
+  let cost = 0, totalLen = 0, usedLen = 0, cuts = 0;
+  for(const b of res.boards){
+    cost += stocks[b.si].price;
+    totalLen += stocks[b.si].len;
+    for(const ti of b.pieces) usedLen += types[ti].len;
+    cuts += b.pieces.length;
+  }
+  const unplaced = res.unplaced.reduce((a, u) => a + u.qty, 0);
+  return { cost, totalLen, usedLen, waste:totalLen - usedLen, boards:res.boards.length, cuts, unplaced };
+}
+
+function betterThan(a, b, goal, anyPrice){
+  if(a.unplaced !== b.unplaced) return a.unplaced < b.unplaced;
+  const order = (goal === 'cost' && anyPrice) ? ['cost','boards','waste']
+              : (goal === 'waste')            ? ['waste','boards','cost']
+              :                                 ['boards','waste','cost'];
+  for(const k of order){
+    if(Math.abs(a[k] - b[k]) > 1e-9) return a[k] < b[k];
+  }
+  return false;
+}
+
+/* main entry */
+const MAX_CAP = 400000;   // internal units — ~1000 ft / 200 m of board
+function optimize(pieceDefs, stockDefs, kerf, trim, goal){
+  const types = pieceDefs.map(p => ({ len:p.len, a:p.len + kerf, qty:p.qty, label:p.label }));
+  const stocks = stockDefs.map(s => ({
+    len:s.len, usable:s.len - 2 * trim, price:s.price, qty:s.qty
+  }));
+  if(stocks.some(s => s.usable + kerf > MAX_CAP)) throw new Error('board length is too large');
+  const anyPrice = stocks.some(s => s.price > 0);
+  const maxUsable = stocks.reduce((m, s) => Math.max(m, s.usable), 0);
+
+  const tooLong = [];
+  const fit = [];
+  types.forEach((t, i) => {
+    if(t.a > maxUsable + kerf) tooLong.push({ i, len:t.len, qty:t.qty, label:t.label });
+    else fit.push(t);
+  });
+
+  let best = null, bestScore = null;
+  for(const g of ['cost','waste','boards']){
+    if(!fit.length) break;
+    const r = greedyPack(fit, stocks, kerf, g, anyPrice);
+    mergePass(r, fit, stocks, kerf);
+    downsizePass(r, fit, stocks, kerf);
+    // sort pieces on each board longest-first for a sane cutting order
+    r.boards.forEach(b => b.pieces.sort((x, y) => fit[y].len - fit[x].len));
+    const sc = tally(r, fit, stocks);
+    if(!best || betterThan(sc, bestScore, goal, anyPrice)){ best = r; bestScore = sc; }
+  }
+
+  if(!best) best = { boards:[], unplaced:[] };
+  return {
+    boards: best.boards.map(b => ({
+      stock: stocks[b.si],
+      pieces: b.pieces.map(ti => ({ len:fit[ti].len, label:fit[ti].label }))
+    })),
+    unplaced: (best.unplaced || []).map(u => ({ len:fit[u.ti].len, qty:u.qty, label:fit[u.ti].label })),
+    tooLong,
+    totals: bestScore || { cost:0, totalLen:0, usedLen:0, waste:0, boards:0, cuts:0, unplaced:0 },
+    anyPrice, trim, kerf
+  };
+}
+/*===LOGIC-END===*/
+
+/* ============================ UI ============================ */
+(function(){
+  var unit = 'in';
+
+  var MATERIALS = [
+    { id:'2x4',  name:'2 × 4',  w:3.5,   t:1.5  },
+    { id:'2x6',  name:'2 × 6',  w:5.5,   t:1.5  },
+    { id:'2x8',  name:'2 × 8',  w:7.25,  t:1.5  },
+    { id:'2x10', name:'2 × 10', w:9.25,  t:1.5  },
+    { id:'2x12', name:'2 × 12', w:11.25, t:1.5  },
+    { id:'4x4',  name:'4 × 4',  w:3.5,   t:3.5  },
+    { id:'4x6',  name:'4 × 6',  w:5.5,   t:3.5  },
+    { id:'1x2',  name:'1 × 2',  w:1.5,   t:0.75 },
+    { id:'1x3',  name:'1 × 3',  w:2.5,   t:0.75 },
+    { id:'1x4',  name:'1 × 4',  w:3.5,   t:0.75 },
+    { id:'1x6',  name:'1 × 6',  w:5.5,   t:0.75 },
+    { id:'1x8',  name:'1 × 8',  w:7.25,  t:0.75 },
+    { id:'1x10', name:'1 × 10', w:9.25,  t:0.75 },
+    { id:'1x12', name:'1 × 12', w:11.25, t:0.75 },
+    { id:'54x6', name:'5/4 × 6 decking', w:5.5, t:1.0 },
+    { id:'44',   name:'4/4 hardwood (S2S)', w:6, t:0.75 },
+    { id:'84',   name:'8/4 hardwood (S2S)', w:6, t:1.75 },
+    { id:'custom', name:'Custom / other', w:0, t:0 }
+  ];
+
+  var KERFS = [
+    { v:'1/8',   mm:3.2, name:'1/8" (3.2 mm) — standard table saw / mitre saw' },
+    { v:'3/32',  mm:2.4, name:'3/32" (2.4 mm) — thin-kerf blade' },
+    { v:'1/16',  mm:1.6, name:'1/16" (1.6 mm) — fine blade / bandsaw' },
+    { v:'1/32',  mm:0.8, name:'1/32" (0.8 mm) — Japanese pull saw' },
+    { v:'0',     mm:0,   name:'None (0) — laser-thin, ignore blade width' },
+    { v:'custom',mm:0,   name:'Custom…' }
+  ];
+
+  var $ = function(id){ return document.getElementById(id); };
+  var stockRows = [], cutRows = [];
+  var lastResult = null;
+
+  /* ---------- rows ---------- */
+  function stockRowHTML(r){
+    return '<tr>' +
+      '<td><input class="s-len"  value="' + (r.len||'')   + '" placeholder="8\'"></td>' +
+      '<td><input class="s-price" value="' + (r.price||'') + '" placeholder="$"></td>' +
+      '<td><input class="s-qty"  value="' + (r.qty||'')   + '" placeholder="∞"></td>' +
+      '<td><button class="xbtn" type="button">×</button></td></tr>';
+  }
+  function cutRowHTML(r){
+    return '<tr>' +
+      '<td><input class="c-qty"   value="' + (r.qty||'')   + '" placeholder="1"></td>' +
+      '<td><input class="c-len"   value="' + (r.len||'')   + '" placeholder="24 1/2"></td>' +
+      '<td><input class="c-label" value="' + (r.label||'') + '" placeholder="optional"></td>' +
+      '<td><button class="xbtn" type="button">×</button></td></tr>';
+  }
+  function renderStock(){
+    $('stockBody').innerHTML = stockRows.map(stockRowHTML).join('');
+    Array.prototype.forEach.call($('stockBody').querySelectorAll('.xbtn'), function(b, i){
+      b.onclick = function(){ readStock(); stockRows.splice(i,1); if(!stockRows.length) stockRows.push({}); renderStock(); };
+    });
+  }
+  function renderCuts(){
+    $('cutBody').innerHTML = cutRows.map(cutRowHTML).join('');
+    Array.prototype.forEach.call($('cutBody').querySelectorAll('.xbtn'), function(b, i){
+      b.onclick = function(){ readCuts(); cutRows.splice(i,1); if(!cutRows.length) cutRows.push({}); renderCuts(); };
+    });
+  }
+  function readStock(){
+    var trs = $('stockBody').querySelectorAll('tr');
+    stockRows = Array.prototype.map.call(trs, function(tr){
+      return {
+        len:   tr.querySelector('.s-len').value,
+        price: tr.querySelector('.s-price').value,
+        qty:   tr.querySelector('.s-qty').value
+      };
+    });
+  }
+  function readCuts(){
+    var trs = $('cutBody').querySelectorAll('tr');
+    cutRows = Array.prototype.map.call(trs, function(tr){
+      return {
+        qty:   tr.querySelector('.c-qty').value,
+        len:   tr.querySelector('.c-len').value,
+        label: tr.querySelector('.c-label').value
+      };
+    });
+  }
+
+  /* ---------- material / kerf selects ---------- */
+  function fillMaterials(){
+    $('matSel').innerHTML = MATERIALS.map(function(m){
+      return '<option value="' + m.id + '">' + m.name + '</option>';
+    }).join('');
+    $('matSel').value = '2x4';
+  }
+  function fillKerfs(){
+    $('kerfSel').innerHTML = KERFS.map(function(k, i){
+      var label = isImp(unit) ? k.name
+        : (k.v === 'custom' ? 'Custom…' : (k.v === '0' ? 'None (0)' : k.mm + ' mm'));
+      return '<option value="' + i + '">' + label + '</option>';
+    }).join('');
+  }
+  function matNote(){
+    var m = MATERIALS.filter(function(x){ return x.id === $('matSel').value; })[0];
+    if(!m) return;
+    var custom = (m.id === 'custom');
+    $('customDims').style.display = custom ? 'grid' : 'none';
+    if(custom){ $('matNote').textContent = 'Cuts are made along the length. Width and thickness are for your reference on the printout.'; return; }
+    var w, t;
+    if(isImp(unit)){ w = fmtInchFrac(m.w) + '"'; t = fmtInchFrac(m.t) + '"'; }
+    else { w = Math.round(m.w * 25.4) + ' mm'; t = Math.round(m.t * 25.4) + ' mm'; }
+    $('matNote').textContent = 'Actual size ' + t + ' × ' + w + '. Cuts are made along the length.';
+  }
+  function materialLabel(){
+    var m = MATERIALS.filter(function(x){ return x.id === $('matSel').value; })[0];
+    if(!m) return 'Board';
+    if(m.id !== 'custom') return m.name;
+    var w = $('cw').value.trim(), t = $('ct').value.trim();
+    if(w || t) return (t || '?') + ' × ' + (w || '?');
+    return 'Custom board';
+  }
+
+  /* ---------- unit switching ---------- */
+  function setUnit(u){
+    unit = u;
+    Array.prototype.forEach.call($('unitBar').querySelectorAll('button'), function(b){
+      b.classList.toggle('on', b.getAttribute('data-u') === u);
+    });
+    $('unitHint').innerHTML = isImp(u)
+      ? 'Fractions are fine: type <code>24 1/2</code>, <code>36-3/8</code>, <code>8\'</code> or <code>2\' 6 1/2"</code>.'
+      : 'Type plain numbers, e.g. <code>2440</code>. You can add <code>mm</code>, <code>cm</code> or <code>m</code> to any entry.';
+    fillKerfs();
+    $('kerfSel').value = '0';
+    $('kerfCustomWrap').style.display = 'none';
+    $('trimIn').value = '0';
+    matNote();
+    loadCommonLengths(true);
+    readCuts();
+    if(cutRows.some(function(r){ return String(r.len || '').trim(); }))
+      flash('Units changed to <b>' + (u === 'in' ? 'inches' : u === 'ftin' ? 'feet &amp; inches' : u) +
+        '</b>. Re-enter your cut lengths in the new unit before optimising.');
+  }
+
+  function loadCommonLengths(quiet){
+    readStock();
+    var lens = isImp(unit) ? ["8'", "10'", "12'", "16'"] : ['2400', '3000', '3600', '4800'];
+    var byLen = {}, old = stockRows.slice();
+    old.forEach(function(r){ if(r.len) byLen[String(r.len).trim()] = r; });
+    stockRows = lens.map(function(L, i){
+      var keep = byLen[L] || old[i] || {};          // prices are unit-independent, so carry them over
+      return { len:L, price:keep.price || '', qty:keep.qty || '' };
+    });
+    renderStock();
+    if(!quiet) flash('Loaded common lengths. Add your own prices for a cost-optimised list.');
+  }
+
+  /* ---------- messages ---------- */
+  function flash(html, bad){
+    $('messages').innerHTML = '<div class="msg' + (bad ? ' bad' : '') + '">' + html + '</div>';
+  }
+  function pushMsg(html, bad){
+    $('messages').innerHTML += '<div class="msg' + (bad ? ' bad' : '') + '">' + html + '</div>';
+  }
+  function clearMsg(){ $('messages').innerHTML = ''; }
+  function esc(s){
+    return String(s).replace(/[&<>"]/g, function(c){
+      return ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c];
+    });
+  }
+  function money(n){ return '$' + n.toFixed(2); }
+
+  /* ---------- run ---------- */
+  function run(){
+    readStock(); readCuts(); clearMsg();
+    var errs = [];
+
+    var stockDefs = [];
+    stockRows.forEach(function(r, i){
+      if(!String(r.len).trim()) return;
+      var L = toUnits(r.len, unit, 'down');
+      if(isNaN(L) || L <= 0){ errs.push('Stock length "' + esc(r.len) + '" isn\'t a length I can read.'); return; }
+      var price = parseFloat(String(r.price).replace(/[^0-9.\-]/g,''));
+      if(isNaN(price) || price < 0) price = 0;
+      var qty = parseInt(String(r.qty).replace(/[^0-9]/g,''), 10);
+      if(isNaN(qty) || qty <= 0) qty = Infinity;
+      stockDefs.push({ len:L, price:price, qty:qty });
+    });
+
+    var pieceDefs = [];
+    cutRows.forEach(function(r){
+      if(!String(r.len).trim()) return;
+      var L = toUnits(r.len, unit, 'nearest');
+      if(isNaN(L) || L <= 0){ errs.push('Cut length "' + esc(r.len) + '" isn\'t a length I can read.'); return; }
+      var q = parseInt(String(r.qty).replace(/[^0-9]/g,''), 10);
+      if(isNaN(q) || q <= 0) q = 1;
+      pieceDefs.push({ len:L, qty:q, label:String(r.label || '').trim() });
+    });
+
+    var maxLen = isImp(unit) ? 1200 * 32 : 30000 * 2;   // 100 ft / 30 m
+    if(stockDefs.some(function(s){ return s.len > maxLen; })){
+      errs.push('Boards longer than ' + (isImp(unit) ? '100 ft' : '30 m') + ' are more than this tool can lay out.');
+      stockDefs = stockDefs.filter(function(s){ return s.len <= maxLen; });
+    }
+    var totalPieces = pieceDefs.reduce(function(a, p){ return a + p.qty; }, 0);
+    if(totalPieces > 2000){
+      errs.push('That is ' + totalPieces + ' pieces. Keep it under 2000 so the layout finishes quickly.');
+      pieceDefs = [];
+    }
+    if(!stockDefs.length) errs.push('Add at least one stock length you can buy.');
+    if(!pieceDefs.length) errs.push('Add at least one piece to cut.');
+
+    var kerf = 0;
+    var ki = parseInt($('kerfSel').value, 10);
+    var kdef = KERFS[ki];
+    if(kdef && kdef.v === 'custom'){
+      kerf = toUnits($('kerfCustom').value, unit, 'up');
+      if(isNaN(kerf) || kerf < 0){ errs.push('Custom kerf "' + esc($('kerfCustom').value) + '" isn\'t a measurement I can read.'); kerf = 0; }
+    } else if(kdef){
+      kerf = isImp(unit) ? toUnits(kdef.v === '0' ? '0' : kdef.v, 'in', 'up')
+                         : toUnits(String(kdef.mm), 'mm', 'up');
+    }
+
+    var trim = toUnits($('trimIn').value || '0', unit, 'up');
+    if(isNaN(trim) || trim < 0) trim = 0;
+
+    if(errs.length){
+      flash('<b>Check these first:</b><br>' + errs.join('<br>'), true);
+      if(!stockDefs.length || !pieceDefs.length) return;
+    }
+
+    var t0 = (window.performance || Date).now();
+    var res;
+    try {
+      res = optimize(pieceDefs, stockDefs, kerf, trim, $('goalSel').value);
+    } catch(e){
+      flash('Something went wrong while packing that list. Try fewer or shorter pieces. (' + esc(e.message) + ')', true);
+      return;
+    }
+    lastResult = res;
+    render(res);
+  }
+
+  /* ---------- render ---------- */
+  function render(res){
+    var out = [];
+    var T = res.totals;
+    var mat = materialLabel();
+
+    if(res.tooLong.length){
+      var tl = res.tooLong.map(function(p){
+        return (p.label ? esc(p.label) + ' ' : '') + p.qty + ' × ' + fmtUnits(p.len, unit);
+      }).join(', ');
+      pushMsg('<b>These pieces are longer than any board you listed, so they were left out:</b><br>' +
+        tl + '<br>Add a longer stock length, or join them from shorter pieces.', true);
+    }
+    if(res.unplaced.length){
+      var up = res.unplaced.map(function(p){
+        return (p.label ? esc(p.label) + ' ' : '') + p.qty + ' × ' + fmtUnits(p.len, unit);
+      }).join(', ');
+      pushMsg('<b>You ran out of stock before these pieces were cut:</b><br>' +
+        up + '<br>Raise the <b>Max qty</b> on one of your board lengths.', true);
+    }
+    if(!res.boards.length){
+      $('results').innerHTML = '<div class="empty">Nothing to lay out yet.</div>';
+      $('exportRow').style.display = 'none';
+      return;
+    }
+
+    var wastePct = T.totalLen > 0 ? (T.waste / T.totalLen * 100) : 0;
+
+    out.push('<div class="stats">');
+    out.push('<div class="stat"><span>Boards needed</span><b>' + T.boards + '</b></div>');
+    out.push('<div class="stat"><span>' + (res.anyPrice ? 'Total cost' : 'Pieces cut') + '</span><b class="gold">' +
+      (res.anyPrice ? money(T.cost) : T.cuts) + '</b></div>');
+    out.push('<div class="stat"><span>Offcut &amp; waste</span><b>' + fmtUnits(T.waste, unit) + '</b></div>');
+    out.push('<div class="stat"><span>Waste</span><b>' + wastePct.toFixed(1) + '%</b></div>');
+    out.push('</div>');
+
+    // shopping list
+    var byStock = {};
+    res.boards.forEach(function(b){
+      var k = b.stock.len + '|' + b.stock.price;
+      if(!byStock[k]) byStock[k] = { len:b.stock.len, price:b.stock.price, n:0 };
+      byStock[k].n++;
+    });
+    var shop = Object.keys(byStock).map(function(k){ return byStock[k]; })
+      .sort(function(a, b){ return b.len - a.len; });
+    out.push('<div class="shop"><h3>Shopping list</h3><ul>');
+    shop.forEach(function(s){
+      out.push('<li><span>' + s.n + ' × ' + esc(mat) + ' &mdash; ' + fmtUnits(s.len, unit) + '</span><span>' +
+        (s.price > 0 ? money(s.price * s.n) : '&mdash;') + '</span></li>');
+    });
+    if(res.anyPrice) out.push('<li><span><b>Total</b></span><span><b>' + money(T.cost) + '</b></span></li>');
+    out.push('</ul></div>');
+
+    out.push('<div class="legend"><span><i></i>Piece</span><span><i class="k"></i>Saw kerf</span>' +
+      '<span><i class="d"></i>Offcut</span>' + (res.trim > 0 ? '<span><i></i>End trim ' + fmtUnits(res.trim, unit) + '</span>' : '') + '</div>');
+
+    // group identical boards
+    var groups = [];
+    var map = {};
+    res.boards.forEach(function(b, idx){
+      var key = b.stock.len + '|' + b.pieces.map(function(p){ return p.len + ':' + p.label; }).join(',');
+      if(map[key] === undefined){ map[key] = groups.length; groups.push({ board:b, n:0, first:idx + 1 }); }
+      groups[map[key]].n++;
+    });
+
+    var boardNo = 0;
+    groups.forEach(function(g){
+      var b = g.board;
+      var S = b.stock;
+      var usable = S.usable;
+      var sumLen = b.pieces.reduce(function(a, p){ return a + p.len; }, 0);
+      var kerfLoss = Math.max(0, b.pieces.length - 1) * res.kerf;
+      var drop = usable - sumLen - kerfLoss;
+      if(drop < 0) drop = 0;
+      var from = boardNo + 1, to = boardNo + g.n;
+      boardNo += g.n;
+
+      out.push('<div class="board">');
+      out.push('<div class="bhead"><div class="bname">' +
+        (g.n > 1 ? 'Boards ' + from + '&ndash;' + to + ' &nbsp;(' + g.n + ' identical)' : 'Board ' + from) +
+        ' &nbsp;&middot;&nbsp; ' + esc(mat) + ' ' + fmtUnits(S.len, unit) + '</div>' +
+        '<div class="bmeta">used ' + fmtUnits(sumLen, unit) +
+        ' &nbsp;kerf ' + fmtUnits(kerfLoss, unit) +
+        ' &nbsp;offcut ' + fmtUnits(drop, unit) + '</div></div>');
+
+      out.push('<div class="bar">');
+      var total = S.len;
+      var pct = function(v){ return (v / total * 100); };
+      if(res.trim > 0) out.push('<div class="seg trim" style="width:' + pct(res.trim) + '%"></div>');
+      b.pieces.forEach(function(p, i){
+        var w = pct(p.len);
+        out.push('<div class="seg piece" style="width:' + w + '%" title="' +
+          esc((p.label ? p.label + ' — ' : '')) + fmtUnits(p.len, unit) + '">' +
+          (w > 6 ? '<small>' + fmtUnits(p.len, unit) + '</small>' : '') + '</div>');
+        if(i < b.pieces.length - 1 && res.kerf > 0)
+          out.push('<div class="seg kerf" style="width:' + pct(res.kerf) + '%"></div>');
+      });
+      if(drop > 0) out.push('<div class="seg drop" style="width:' + pct(drop) + '%">' +
+        (pct(drop) > 9 ? '<small>offcut ' + fmtUnits(drop, unit) + '</small>' : '') + '</div>');
+      if(res.trim > 0) out.push('<div class="seg trim" style="width:' + pct(res.trim) + '%"></div>');
+      out.push('</div>');
+
+      var seq = b.pieces.map(function(p){
+        return '<b>' + fmtUnits(p.len, unit) + '</b>' + (p.label ? ' (' + esc(p.label) + ')' : '');
+      }).join(' &nbsp;·&nbsp; ');
+      out.push('<div class="cutlist">Cut in order: ' + seq + '</div>');
+      out.push('</div>');
+    });
+
+    $('results').innerHTML = out.join('');
+    $('exportRow').style.display = 'flex';
+  }
+
+  /* ---------- export ---------- */
+  function asText(){
+    var res = lastResult;
+    if(!res) return '';
+    var mat = materialLabel();
+    var L = [];
+    L.push('CUT LIST — ' + mat);
+    L.push('Blade kerf: ' + fmtUnits(res.kerf, unit) + (res.trim > 0 ? '   End trim: ' + fmtUnits(res.trim, unit) + ' per end' : ''));
+    L.push('');
+    var byStock = {};
+    res.boards.forEach(function(b){
+      var k = b.stock.len + '|' + b.stock.price;
+      if(!byStock[k]) byStock[k] = { len:b.stock.len, price:b.stock.price, n:0 };
+      byStock[k].n++;
+    });
+    L.push('SHOPPING LIST');
+    Object.keys(byStock).forEach(function(k){
+      var s = byStock[k];
+      L.push('  ' + s.n + ' x ' + mat + ' ' + fmtUnits(s.len, unit) +
+        (s.price > 0 ? '   ' + money(s.price * s.n) : ''));
+    });
+    if(res.anyPrice) L.push('  TOTAL ' + money(res.totals.cost));
+    L.push('');
+    L.push('LAYOUT');
+    res.boards.forEach(function(b, i){
+      var sum = b.pieces.reduce(function(a, p){ return a + p.len; }, 0);
+      var kl = Math.max(0, b.pieces.length - 1) * res.kerf;
+      var drop = Math.max(0, b.stock.usable - sum - kl);
+      L.push('  Board ' + (i + 1) + ' — ' + mat + ' ' + fmtUnits(b.stock.len, unit));
+      L.push('    ' + b.pieces.map(function(p){
+        return fmtUnits(p.len, unit) + (p.label ? ' (' + p.label + ')' : '');
+      }).join(' | '));
+      L.push('    offcut ' + fmtUnits(drop, unit));
+    });
+    L.push('');
+    L.push('Boards: ' + res.totals.boards + '   Cuts: ' + res.totals.cuts +
+      '   Waste: ' + fmtUnits(res.totals.waste, unit) +
+      ' (' + (res.totals.totalLen ? (res.totals.waste / res.totals.totalLen * 100).toFixed(1) : '0') + '%)');
+    L.push('Made with the Cut List Optimizer — dailyhobbyist.com');
+    return L.join('\n');
+  }
+
+  function asCSV(){
+    var res = lastResult;
+    if(!res) return '';
+    var mat = materialLabel();
+    var rows = [['Board','Material','Stock length','Piece','Length','Name']];
+    res.boards.forEach(function(b, i){
+      b.pieces.forEach(function(p, j){
+        rows.push([i + 1, mat, fmtUnits(b.stock.len, unit), j + 1, fmtUnits(p.len, unit), p.label || '']);
+      });
+      var sum = b.pieces.reduce(function(a, p){ return a + p.len; }, 0);
+      var kl = Math.max(0, b.pieces.length - 1) * res.kerf;
+      rows.push([i + 1, mat, fmtUnits(b.stock.len, unit), 'offcut',
+        fmtUnits(Math.max(0, b.stock.usable - sum - kl), unit), '']);
+    });
+    return rows.map(function(r){
+      return r.map(function(c){ return '"' + String(c).replace(/"/g,'""') + '"'; }).join(',');
+    }).join('\r\n');
+  }
+
+  function download(name, text, type){
+    var blob = new Blob([text], { type:type || 'text/plain;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+
+  /* ---------- paste import ---------- */
+  function importPaste(){
+    readCuts();
+    var lines = $('pasteBox').value.split(/\r?\n/);
+    var added = 0;
+    lines.forEach(function(line){
+      line = line.trim();
+      if(!line) return;
+      var label = '';
+      var ci = line.indexOf(',');
+      if(ci >= 0){ label = line.slice(ci + 1).trim(); line = line.slice(0, ci).trim(); }
+      var qty = 1;
+      var m = line.match(/^(\d+)\s*[x×*]\s*(.+)$/i);
+      if(m){ qty = parseInt(m[1], 10); line = m[2].trim(); }
+      else {
+        var m2 = line.match(/^(.+?)\s*[x×*]\s*(\d+)$/i);
+        if(m2){ line = m2[1].trim(); qty = parseInt(m2[2], 10); }
+      }
+      if(!line) return;
+      cutRows.push({ qty:String(qty), len:line, label:label });
+      added++;
+    });
+    cutRows = cutRows.filter(function(r){ return String(r.len || '').trim(); });
+    if(!cutRows.length) cutRows.push({});
+    renderCuts();
+    $('pasteBox').value = '';
+    flash(added ? 'Added ' + added + ' line' + (added === 1 ? '' : 's') + ' to the list.' : 'Nothing to add.');
+  }
+
+  /* ---------- demo ---------- */
+  function demo(){
+    setUnit('in');
+    $('matSel').value = '2x4'; matNote();
+    stockRows = [
+      { len:"8'",  price:'5.48', qty:'' },
+      { len:"10'", price:'7.98', qty:'' },
+      { len:"12'", price:'9.28', qty:'' }
+    ];
+    cutRows = [
+      { qty:'4', len:'30 1/4', label:'Legs' },
+      { qty:'4', len:'46',     label:'Long rails' },
+      { qty:'4', len:'21 1/2', label:'Short rails' },
+      { qty:'6', len:'19 3/4', label:'Slats' },
+      { qty:'2', len:'58 1/8', label:'Stretchers' }
+    ];
+    renderStock(); renderCuts();
+    $('kerfSel').value = '0';
+    $('kerfCustomWrap').style.display = 'none';
+    $('trimIn').value = '0';
+    $('goalSel').value = 'cost';
+    run();
+  }
+
+  /* ---------- wire up ---------- */
+  fillMaterials();
+  fillKerfs();
+  stockRows = [{ len:"8'", price:'', qty:'' }];
+  cutRows = [{}, {}, {}];
+  renderStock(); renderCuts();
+  matNote();
+
+  Array.prototype.forEach.call($('unitBar').querySelectorAll('button'), function(b){
+    b.onclick = function(){ setUnit(b.getAttribute('data-u')); };
+  });
+  $('matSel').onchange = matNote;
+  $('addStock').onclick = function(){ readStock(); stockRows.push({}); renderStock(); };
+  $('commonLen').onclick = function(){ loadCommonLengths(false); };
+  $('addCut').onclick = function(){ readCuts(); cutRows.push({}); renderCuts(); };
+  $('clearCuts').onclick = function(){ cutRows = [{}, {}, {}]; renderCuts(); };
+  $('togglePaste').onclick = function(){
+    var w = $('pasteWrap');
+    w.style.display = (w.style.display === 'none') ? 'block' : 'none';
+  };
+  $('importPaste').onclick = importPaste;
+  $('kerfSel').onchange = function(){
+    $('kerfCustomWrap').style.display = (KERFS[parseInt(this.value,10)].v === 'custom') ? 'block' : 'none';
+  };
+  $('runBtn').onclick = run;
+  $('demoBtn').onclick = demo;
+  $('printBtn').onclick = function(){ window.print(); };
+  $('copyBtn').onclick = function(){
+    var t = asText();
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(t).then(function(){ flash('Cut list copied to your clipboard.'); },
+        function(){ download('cut-list.txt', t); });
+    } else download('cut-list.txt', t);
+  };
+  $('csvBtn').onclick = function(){ download('cut-list.csv', asCSV(), 'text/csv;charset=utf-8'); };
+
+  $('inputCol').addEventListener('keydown', function(e){
+    if(e.key === 'Enter' && e.target.tagName === 'INPUT'){ e.preventDefault(); run(); }
+  });
+
+  /* ---------- improvement form ---------- */
+  $('askForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    var st = $('askStatus');
+    st.textContent = 'Sending…';
+    var data = new FormData(e.target);
+    fetch('https://api.web3forms.com/submit', {
+      method:'POST',
+      body:data
+    }).then(function(r){ return r.json(); })
+      .then(function(j){
+        if(j.success){ st.textContent = 'Thanks — your request is on its way.'; e.target.reset(); }
+        else st.textContent = 'Something went wrong. Please try again.';
+      })
+      .catch(function(){ st.textContent = 'Something went wrong. Please try again.'; });
+  });
+})();
+</script>
+</body>
+</html>
