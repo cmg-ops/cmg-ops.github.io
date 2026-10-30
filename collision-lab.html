@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Collision lab, from cptclvtch’s physics engine</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef1ec; --surface:#ffffff; --ink:#132840; --soft:#4a5d73; --line:#c9d3d8;
+  --lime:#8aa020; --lime-bg:#eef5c8; --blue:#2f5f97; --blue-bg:#e3ecf6; --warn:#b4442c; --grid:#dfe5e3;
+  --mono:"Share Tech Mono", ui-monospace, "Courier New", monospace;
+  --serif:"Literata", Georgia, "Times New Roman", serif;
+  color-scheme: light;
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0b1a2e; --surface:#10233c; --ink:#e6ece4; --soft:#9fb0c2; --line:#26405e;
+    --lime:#d3e870; --lime-bg:#33421a; --blue:#8fb6e6; --blue-bg:#1a3456; --warn:#f19a7f; --grid:#1a3150; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0b1a2e; --surface:#10233c; --ink:#e6ece4; --soft:#9fb0c2; --line:#26405e;
+  --lime:#d3e870; --lime-bg:#33421a; --blue:#8fb6e6; --blue-bg:#1a3456; --warn:#f19a7f; --grid:#1a3150; color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--serif);font-size:18px;line-height:1.6}
+a{color:var(--blue)}
+:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+header{background:#0d2038;color:#e9efe7}
+.head-in{max-width:1100px;margin:0 auto;padding:40px 24px 30px}
+header h1{font-family:var(--mono);font-weight:400;font-size:clamp(2.2rem,6vw,4rem);line-height:1.05;margin:0 0 10px}
+header p{margin:0;max-width:40em;color:#cfd9d2}
+main{max-width:1100px;margin:0 auto;padding:0 24px}
+section{padding:40px 0 4px}
+h2{font-family:var(--mono);font-weight:400;font-size:1.7rem;margin:0 0 12px}
+.prose{max-width:38em}
+.prose p{margin:0 0 1em}
+.panel{border:1px solid var(--line);background:var(--surface);border-radius:6px;overflow:hidden}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,19em)}
+@media (max-width:820px){.stage{grid-template-columns:1fr}}
+canvas{display:block;width:100%;height:380px;touch-action:none;cursor:grab;background:var(--surface)}
+canvas:active{cursor:grabbing}
+.side{border-left:1px solid var(--line);padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+@media (max-width:820px){.side{border-left:0;border-top:1px solid var(--line)}}
+.ctl{display:grid;grid-template-columns:8em minmax(0,1fr);gap:6px 10px;align-items:center;font-family:var(--mono);font-size:.88rem}
+.ctl label{color:var(--soft)}
+select,button,input{font-family:var(--mono);font-size:.92rem;color:var(--ink)}
+select,button{background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:5px 10px;min-height:36px}
+button{cursor:pointer}
+input[type=range]{width:100%}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.readout{font-family:var(--mono);font-size:.9rem;border-top:1px dashed var(--line);padding-top:8px}
+.readout .hit{color:var(--lime);font-size:1.05rem}
+.readout .miss{color:var(--soft);font-size:1.05rem}
+.hint{font-size:.85rem;color:var(--soft);margin:0}
+fieldset{border:0;padding:0;margin:0}
+legend{font-family:var(--mono);font-size:.95rem;padding:0;margin-bottom:6px}
+.status{font-family:var(--mono);font-size:.9rem;color:var(--soft);padding:8px 14px;border-top:1px solid var(--line)}
+table.what{border-collapse:collapse;width:100%;max-width:46em;font-size:.95rem}
+table.what td{border-top:1px solid var(--line);padding:8px 12px 8px 0;vertical-align:top}
+table.what td:first-child{font-family:var(--mono);white-space:nowrap}
+.tablewrap{overflow-x:auto}
+footer{max-width:1100px;margin:48px auto 0;padding:24px;border-top:1px solid var(--line);font-size:.9rem;color:var(--soft)}
+</style>
+</head>
+<body>
+<header><div class="head-in">
+  <h1>Collision lab</h1>
+  <p>The collision and physics code from cptclvtch’s engine, running in your browser. He built a visual debugger like this to watch two shapes meet; this is that idea, carried over. Drag any view to turn it.</p>
+</div></header>
+
+<main>
+  <section aria-labelledby="lab">
+    <h2 id="lab">Two shapes</h2>
+    <div class="prose"><p>Move and turn shape B into shape A. When they touch, the lime dot is where they meet, the arrow is the direction they would push apart, and the number is how far they overlap.</p></div>
+    <div class="panel">
+      <div class="stage">
+        <canvas id="c1" aria-label="3D view of two shapes. Drag to turn the view."></canvas>
+        <div class="side">
+          <div class="ctl">
+            <label for="ta">Shape A</label><select id="ta"><option value="1">Box</option><option value="0">Sphere</option></select>
+            <label for="tb">Shape B</label><select id="tb"><option value="1">Box</option><option value="0">Sphere</option></select>
+            <label for="bx">B left/right</label><input id="bx" type="range" min="-5" max="5" step="0.05" value="2.2">
+            <label for="by">B front/back</label><input id="by" type="range" min="-5" max="5" step="0.05" value="0.3">
+            <label for="bz">B up/down</label><input id="bz" type="range" min="-5" max="5" step="0.05" value="0.4">
+            <label for="ry">B turn</label><input id="ry" type="range" min="-3.14" max="3.14" step="0.02" value="0.6">
+            <label for="rx">B tilt</label><input id="rx" type="range" min="-3.14" max="3.14" step="0.02" value="0.4">
+            <label for="ra">A turn</label><input id="ra" type="range" min="-3.14" max="3.14" step="0.02" value="0">
+          </div>
+          <div class="btns"><button id="play" type="button">Play</button><button id="reset1" type="button">Reset</button></div>
+          <div id="read1" class="readout" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="bp">
+    <h2 id="bp">Many shapes</h2>
+    <div class="prose"><p>Checking every shape against every other gets slow fast. His engine sorts shapes into a tree of boxes, each holding the boxes below it, so only nearby shapes get compared. Shapes in a near pair turn blue; actual touches turn lime.</p></div>
+    <div class="panel">
+      <div class="stage">
+        <canvas id="c2" aria-label="3D view of many drifting shapes. Drag to turn the view."></canvas>
+        <div class="side">
+          <div class="ctl">
+            <label for="count">Shapes</label><input id="count" type="range" min="10" max="150" step="5" value="50">
+          </div>
+          <div class="btns"><button id="tree" type="button" aria-pressed="false">Show tree boxes</button><button id="pause2" type="button">Pause</button></div>
+          <div id="read2" class="readout" aria-live="off"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="sp">
+    <h2 id="sp">Springs and particles</h2>
+    <div class="prose"><p>His particle physics: gravity pulls down at 10 meters per second squared, and every step keeps 99% of the speed. The chain is points joined by his springs, hung from a point that never moves. The burst uses his explosion preset and his own random number formula, so it bursts the same way every time.</p></div>
+    <div class="panel">
+      <div class="stage">
+        <canvas id="c3" aria-label="3D view of a hanging spring chain and particles. Drag to turn the view."></canvas>
+        <div class="side">
+          <div class="ctl">
+            <label for="stiff">Stiffness</label><input id="stiff" type="range" min="20" max="300" step="5" value="120">
+          </div>
+          <div class="btns"><button id="shake" type="button">Shake the chain</button><button id="burst" type="button">Burst</button><button id="reset3" type="button">Reset</button></div>
+          <p class="hint">Particles fall forever; his engine has no floor yet, so they’re cleared after a few seconds.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="what">
+    <h2 id="what">What’s his and what was finished</h2>
+    <div class="prose"><p>Most of this is his code carried over as written, and it passes his own tests. Some parts were still marked unfinished in his code, or had small bugs. Those were finished or fixed here, following the physics book he was working through.</p></div>
+    <div class="tablewrap">
+    <table class="what">
+      <tr><td>His, as written</td><td>Vector math and rotors (his geometric algebra), box overlap checks, sphere against sphere, sphere against box, box against box when a corner hits a face, the box tree’s insert rule, particle motion, springs, the explosion preset and its random numbers.</td></tr>
+      <tr><td>Finished</td><td>Box against box when two edges cross (marked TODO in his code). The bounding box of a turned box (marked FIXME).</td></tr>
+      <tr><td>Fixed</td><td>Sphere against box only checked one side of the box. A sphere whose centre was inside a box had no direction to push. Box size along a tilted axis was measured from one corner instead of all three edges. The tree skipped some pairs when two branches didn’t touch.</td></tr>
+      <tr><td>Not carried over yet</td><td>Rigid bodies bouncing and spinning off each other. That part of his engine was still mostly notes to himself.</td></tr>
+    </table>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Physics and collision code by <a href="https://github.com/cptclvtch">cptclvtch</a>, from <a href="https://github.com/cptclvtch/crossplatform_app">crossplatform_app</a>. See also his language, <a href="glossa-mechani.html">Glossa Mechani</a>, and his <a href="goal-planner.html">goal planner</a>. Shared in his memory by a friend, not for sale. <a href="https://dailyhobbyist.com">Back to DailyHobbyist</a>
+</footer>
+
+<script>
+// Physics and collision, carried over from cptclvtch's crossplatform_app (apis/geometric_algebra, apis/collisions, apis/physics).
+// HIS, ported as written: vector math, rotors (his geometric-algebra formulas), AABB checks/union/intersection,
+//   separating-axis helpers, BVH insertion by least volume growth + upward box update, sphere-sphere, sphere-box,
+//   box-box face contacts, particle integration (gravity 10 down z, 0.99 damping), springs, explosion preset with his LCG.
+// FINISHED OR FIXED HERE (marked FIX below): box-box edge-edge (his TODO), box half-size projection on an axis,
+//   sphere-box early-out on the negative side, sphere centre inside a box, AABB of a rotated box (his FIXME),
+//   and BVH pair finding (his sibling traversal skipped pairs inside non-touching branches).
+const PHYS = (() => {
+  const EPS = 0.0001, REAL_MAX = Number.MAX_VALUE;
+  // ---------------------------------------------------------------- vectors
+  const v3 = (x = 0, y = 0, z = 0) => ({ x, y, z });
+  const add = (a, b) => v3(a.x + b.x, a.y + b.y, a.z + b.z);
+  const sub = (a, b) => v3(a.x - b.x, a.y - b.y, a.z - b.z);
+  const mul = (a, s) => v3(a.x * s, a.y * s, a.z * s);
+  const div = (a, s) => v3(a.x / s, a.y / s, a.z / s);
+  const vmin = (a, b) => v3(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.min(a.z, b.z));
+  const vmax = (a, b) => v3(Math.max(a.x, b.x), Math.max(a.y, b.y), Math.max(a.z, b.z));
+  const vabs = a => v3(Math.abs(a.x), Math.abs(a.y), Math.abs(a.z));
+  const neg = a => v3(-a.x, -a.y, -a.z);
+  const dot = (a, b) => a.x * b.x + a.y * b.y + a.z * b.z;
+  const cross = (a, b) => v3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+  const len2 = a => dot(a, a), len = a => Math.sqrt(len2(a));
+  const norm = a => { const l = len(a); return l > 0 ? div(a, l) : v3(); };
+  const parallel = (a, b, eps = EPS) => len2(cross(norm(a), norm(b))) < eps;
+  const comp = (a, i) => (i === 0 ? a.x : i === 1 ? a.y : a.z);
+
+  // ---------------------------------------------------------------- rotors (his conventional_implementation.c)
+  const rotor = (II = 1, T = v3()) => ({ II, T });
+  const IDENTITY = () => rotor(1, v3());
+  function rotorFromAxisAngle(a) {                    // rotor_from_scaled_axis_angle
+    const angle = len(a); if (angle === 0) return IDENTITY();
+    const h = angle / 2; return rotor(Math.cos(h), mul(div(a, angle), Math.sin(h)));
+  }
+  const rotorReverse = r => rotor(r.II, neg(r.T));
+  function rotorNormalize(r) { const l = Math.sqrt(r.II * r.II + dot(r.T, r.T)); return rotor(r.II / l, div(r.T, l)); }
+  function rotorCombine(a, b) {                       // rotor_combine, his exact terms
+    return rotor(a.II * b.II - dot(a.T, b.T), v3(
+      a.II * b.T.x + b.II * a.T.x + a.T.y * b.T.z - a.T.z * b.T.y,
+      a.II * b.T.y + b.II * a.T.y + a.T.z * b.T.x - a.T.x * b.T.z,
+      a.II * b.T.z + b.II * a.T.z + a.T.x * b.T.y - a.T.y * b.T.x));
+  }
+  function rotate(a, r) {                             // vec_rotate_w_rotor, his exact terms
+    const v = add(mul(a, r.II), cross(a, r.T)), tri = dot(r.T, a);
+    return v3(v.x * r.II + v.y * r.T.z - v.z * r.T.y + tri * r.T.x,
+              -v.x * r.T.z + v.y * r.II + v.z * r.T.x + tri * r.T.y,
+              v.x * r.T.y - v.y * r.T.x + v.z * r.II + tri * r.T.z);
+  }
+
+  // ---------------------------------------------------------------- AABB (his aabb.c)
+  const aabb = (center = v3(), half = v3()) => ({ center, half });
+  const aabbInvalid = a => a.half.x < EPS && a.half.y < EPS && a.half.z < EPS;
+  function aabbCheck(a, b) {
+    if (aabbInvalid(a) || aabbInvalid(b)) return false;
+    const t = add(a.half, b.half), d = vabs(sub(a.center, b.center));
+    return d.x <= t.x && d.y <= t.y && d.z <= t.z;
+  }
+  function aabbPoint(a, p) {
+    if (aabbInvalid(a)) return false;
+    const d = vabs(sub(a.center, p));
+    return d.x <= a.half.x && d.y <= a.half.y && d.z <= a.half.z;
+  }
+  function aabbUnion(a, b) {
+    if (aabbInvalid(a)) return b; if (aabbInvalid(b)) return a;
+    const mn = div(vmin(sub(a.center, a.half), sub(b.center, b.half)), 2);
+    const mx = div(vmax(add(a.center, a.half), add(b.center, b.half)), 2);
+    return aabb(add(mx, mn), sub(mx, mn));
+  }
+  function aabbIntersection(a, b) {
+    if (aabbInvalid(a)) return a; if (aabbInvalid(b)) return b;
+    const mn = div(vmax(sub(a.center, a.half), sub(b.center, b.half)), 2);
+    const mx = div(vmin(add(a.center, a.half), add(b.center, b.half)), 2);
+    return aabb(add(mx, mn), sub(mx, mn));
+  }
+
+  // ---------------------------------------------------------------- volumes (his volumes.c)
+  const SPHERE = 0, BOX = 1;
+  const sphere = (radius, position = v3(), orientation = IDENTITY()) => ({ type: SPHERE, radius, position, orientation });
+  const box = (half, position = v3(), orientation = IDENTITY()) => ({ type: BOX, half, position, orientation });
+  const axesOf = v => [rotate(v3(1, 0, 0), v.orientation), rotate(v3(0, 1, 0), v.orientation), rotate(v3(0, 0, 1), v.orientation)];
+  function aabbOf(v) {
+    if (v.type === SPHERE) return aabb(v.position, v3(v.radius, v.radius, v.radius));
+    // FIX (his FIXME "wrong calculation"): a rotated box's AABB is the sum of its rotated half-axes, absolute.
+    const ax = axesOf(v);
+    const h = add(add(vabs(mul(ax[0], v.half.x)), vabs(mul(ax[1], v.half.y))), vabs(mul(ax[2], v.half.z)));
+    return aabb(v.position, h);
+  }
+
+  // ---------------------------------------------------------------- separating-axis helpers (his narrow_phase_helper.c)
+  function minmaxSAT(minA, maxA, minB, maxB) {
+    const mn = minA > minB ? minA : minB, mx = maxA < maxB ? maxA : maxB;
+    return v3(mx - mn, mn, mx);
+  }
+  const halfsizeSAT = (ca, ha, cb, hb) => minmaxSAT(ca - ha, ca + ha, cb - hb, cb + hb);
+
+  // ---------------------------------------------------------------- narrow phase. Normal always points from A to B.
+  const NO_COLLISION = 0, CONFIRMED = 1;
+  const contact = (point, normal, penetration) => ({ hit: true, point, normal, penetration });
+  const none = () => ({ hit: false });
+
+  function sphereSphere(a, b) {                        // his sphere_to_sphere
+    const dir = sub(b.position, a.position), gap = len(dir);
+    const ov = halfsizeSAT(0, a.radius, gap, b.radius);
+    if (ov.x < 0) return none();
+    const n = gap > 0 ? div(dir, gap) : v3(1, 0, 0);
+    return contact(add(a.position, mul(n, a.radius - ov.x / 2)), n, ov.x / 2);   // his: midpoint of the overlap, half depth
+  }
+  function sphereBox(s, b) {                           // his sphere_to_box
+    const rel = rotate(sub(s.position, b.position), rotorReverse(b.orientation));
+    // FIX: his early-out only checked the positive side of each axis.
+    if (Math.abs(rel.x) > b.half.x + s.radius || Math.abs(rel.y) > b.half.y + s.radius || Math.abs(rel.z) > b.half.z + s.radius) return none();
+    let closest = vmin(vmax(rel, neg(b.half)), b.half);
+    let n = sub(closest, rel), ov = s.radius - len(n);
+    if (len2(n) < EPS * EPS) {
+      // FIX: centre inside the box: push out through the nearest face.
+      const gaps = [b.half.x - Math.abs(rel.x), b.half.y - Math.abs(rel.y), b.half.z - Math.abs(rel.z)];
+      const i = gaps.indexOf(Math.min(...gaps)), s1 = comp(rel, i) >= 0 ? 1 : -1;
+      const face = v3(i === 0 ? s1 : 0, i === 1 ? s1 : 0, i === 2 ? s1 : 0);
+      closest = v3(i === 0 ? s1 * b.half.x : rel.x, i === 1 ? s1 * b.half.y : rel.y, i === 2 ? s1 * b.half.z : rel.z);
+      n = neg(face); ov = s.radius + gaps[i];
+    }
+    if (ov < 0) return none();
+    return contact(add(rotate(closest, b.orientation), b.position), rotate(norm(n), b.orientation), ov);
+  }
+  function boxBox(a, b) {                              // his box_to_box (faces) + edge-edge finished
+    const A = axesOf(a), B = axesOf(b), d = sub(b.position, a.position);
+    const axes = [...A, ...B];
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
+      const c = cross(A[i], B[j]);
+      axes.push(len2(c) > EPS ? norm(c) : null);       // FIX: cross axes normalized; near-parallel edges skipped
+    }
+    // FIX: a box's half-size on an axis is the sum over its own three axes, not one rotated vector.
+    const proj = (ax, h, axis) => Math.abs(dot(ax[0], axis)) * h.x + Math.abs(dot(ax[1], axis)) * h.y + Math.abs(dot(ax[2], axis)) * h.z;
+    let least = REAL_MAX, best = -1;
+    for (let k = 0; k < axes.length; k++) {
+      const axis = axes[k]; if (!axis) continue;
+      const ov = halfsizeSAT(0, proj(A, a.half, axis), dot(d, axis), proj(B, b.half, axis)).x;
+      if (ov < 0) return none();
+      if (ov < least - 1e-9) { least = ov; best = k; }
+    }
+    if (best < 0) return none();
+    if (best < 6) {                                    // his face contact: deepest vertex of the other box
+      const faceOfA = best < 3, other = faceOfA ? b : a, oAx = faceOfA ? B : A;
+      let n = axes[best];
+      const toOther = faceOfA ? d : neg(d);
+      if (dot(n, toOther) > 0) n = neg(n);             // n now points from the other box back toward the face
+      const vtx = v3(dot(oAx[0], n) < 0 ? -other.half.x : other.half.x,      // his sign rule: corner leaning toward the face
+                     dot(oAx[1], n) < 0 ? -other.half.y : other.half.y,
+                     dot(oAx[2], n) < 0 ? -other.half.z : other.half.z);
+      const point = add(other.position, add(add(mul(oAx[0], vtx.x), mul(oAx[1], vtx.y)), mul(oAx[2], vtx.z)));
+      let normal = axes[best]; if (dot(normal, d) < 0) normal = neg(normal);
+      return contact(point, normal, least);
+    }
+    // FIX (his TODO): edge-edge, closest points between the two edges (as in the physics book he was following)
+    const i = Math.floor((best - 6) / 3), j = (best - 6) % 3;
+    let axis = axes[best]; if (dot(axis, d) > 0) axis = neg(axis);   // points from B toward A
+    const hA = [a.half.x, a.half.y, a.half.z], hB = [b.half.x, b.half.y, b.half.z];
+    let pA = a.position, pB = b.position;
+    for (let k = 0; k < 3; k++) {
+      if (k !== i) pA = add(pA, mul(A[k], dot(A[k], axis) > 0 ? -hA[k] : hA[k]));
+      if (k !== j) pB = add(pB, mul(B[k], dot(B[k], axis) < 0 ? -hB[k] : hB[k]));
+    }
+    const dA = A[i], dB = B[j], r = sub(pA, pB);
+    const a1 = dot(dA, dA), b1 = dot(dA, dB), c1 = dot(dB, dB), d1 = dot(dA, r), e1 = dot(dB, r);
+    const den = a1 * c1 - b1 * b1;
+    let point;
+    if (Math.abs(den) < EPS) point = mul(add(pA, pB), 0.5);
+    else {
+      const s1 = (b1 * e1 - c1 * d1) / den, t1 = (a1 * e1 - b1 * d1) / den;
+      if (Math.abs(s1) > hA[i] || Math.abs(t1) > hB[j]) point = mul(add(pA, pB), 0.5);
+      else point = mul(add(add(pA, mul(dA, s1)), add(pB, mul(dB, t1))), 0.5);
+    }
+    return contact(point, neg(axis), least);
+  }
+  function detect(a, b) {                              // his collision_detect dispatch (swap and flip where needed)
+    if (a.type === SPHERE && b.type === SPHERE) return sphereSphere(a, b);
+    if (a.type === SPHERE && b.type === BOX) return sphereBox(a, b);
+    if (a.type === BOX && b.type === SPHERE) { const c = sphereBox(b, a); if (c.hit) c.normal = neg(c.normal); return c; }
+    return boxBox(a, b);
+  }
+
+  // ---------------------------------------------------------------- broad phase: BVH (his broad_phase.c + binary tree)
+  const node = (box = aabb(), volume = null) => ({ box, volume, parent: null, child: [null, null] });
+  const isLeaf = n => !n.child[0] && !n.child[1];
+  const volumeOf = h => h.x * h.y * h.z;
+  function insertionTest(n, ins) {                     // his _insertion_test: go where the box grows least
+    const g = [0, 1].map(i => volumeOf(aabbUnion(n.child[i].box, ins.box).half) - volumeOf(n.child[i].box.half));
+    return g[1] < g[0] ? 1 : 0;
+  }
+  function insertLeaf(root, ins) {                     // his bt_insert_leaf
+    if (!ins) return root; if (!root) return ins;
+    if (isLeaf(root)) {
+      const split = node(); split.parent = root.parent; split.child = [root, ins];
+      root.parent = split; ins.parent = split; return split;
+    }
+    const side = insertionTest(root, ins);
+    root.child[side] = insertLeaf(root.child[side], ins);
+    root.child[side].parent = root;
+    return root;
+  }
+  function upwardUpdate(n) {                           // his bvh_upward_aabb_update
+    for (; n; n = n.parent) {
+      const c = n.child.filter(Boolean);
+      if (c.length) n.box = c.length === 2 ? aabbUnion(c[0].box, c[1].box) : c[0].box;
+    }
+  }
+  function bvhInsert(root, ins) { const r = insertLeaf(root, ins); if (r && ins) upwardUpdate(ins); return r; }
+  function bvhBuild(volumes) {
+    let root = null;
+    for (const v of volumes) root = bvhInsert(root, node(aabbOf(v), v));
+    return root;
+  }
+  // FIX: every overlapping leaf pair, checked once (his sibling traversal stopped at non-touching siblings).
+  function bvhPairs(root) {
+    const out = []; let tests = 0;
+    function cross2(a, b) {
+      tests++; if (!aabbCheck(a.box, b.box)) return;
+      if (isLeaf(a) && isLeaf(b)) { out.push([a.volume, b.volume]); return; }
+      if (isLeaf(b) || (!isLeaf(a) && volumeOf(a.box.half) >= volumeOf(b.box.half))) { cross2(a.child[0], b); cross2(a.child[1], b); }
+      else { cross2(a, b.child[0]); cross2(a, b.child[1]); }
+    }
+    function self(n) { if (!n || isLeaf(n)) return; self(n.child[0]); self(n.child[1]); cross2(n.child[0], n.child[1]); }
+    self(root);
+    return { pairs: out, tests };
+  }
+
+  // ---------------------------------------------------------------- particles and springs (his apis/physics)
+  const GRAVITY = 10;
+  const inverseMass = m => (Math.abs(m) < 0.00001 ? 0.9999999 : 1 / m);   // his get_inverse_mass, quirk kept
+  const point = (p, inverse_mass = 1) => ({ p, v: v3(), a: v3(), inverse_mass, force: v3() });
+  function integrate(pt, dT) {                         // his linear_integration
+    if (pt.inverse_mass <= 0) return;
+    pt.p = add(pt.p, mul(pt.v, dT));
+    pt.a = add(pt.a, mul(pt.force, pt.inverse_mass));
+    pt.a = add(pt.a, v3(0, 0, -GRAVITY));
+    pt.v = add(mul(pt.v, 0.99), mul(pt.a, dT));
+    pt.force = v3(); pt.a = v3();
+  }
+  const spring = (a, b, k, rest) => ({ a, b, k: k > 0 ? k : 1, rest });
+  function applySpring(s) {                            // his apply_spring_force
+    const delta = sub(s.a.p, s.b.p);
+    const f = mul(norm(delta), -(len(delta) - s.rest) * s.k);
+    s.a.force = add(s.a.force, f); s.b.force = add(s.b.force, neg(f));
+  }
+  function lcg(seed = 0) {                             // his frand(): signed 32-bit LCG over UINT32_MAX
+    let s = seed | 0;
+    return () => { s = (Math.imul(s, 214013) + 2531011) | 0; return s / 4294967295; };
+  }
+  function explode(points, force, rand) {              // his apply_particle_explosion_preset
+    for (const pt of points) { const acc = force * pt.inverse_mass; pt.a = v3(acc * rand(), acc * rand(), Math.abs(acc * rand())); }
+  }
+
+  return { EPS, v3, add, sub, mul, div, dot, cross, len, norm, neg, parallel, vabs,
+    rotor, IDENTITY, rotorFromAxisAngle, rotorReverse, rotorNormalize, rotorCombine, rotate,
+    aabb, aabbInvalid, aabbCheck, aabbPoint, aabbUnion, aabbIntersection,
+    SPHERE, BOX, sphere, box, axesOf, aabbOf, minmaxSAT, halfsizeSAT,
+    sphereSphere, sphereBox, boxBox, detect, NO_COLLISION, CONFIRMED,
+    node, isLeaf, bvhInsert, bvhBuild, bvhPairs, upwardUpdate,
+    GRAVITY, inverseMass, point, integrate, spring, applySpring, lcg, explode };
+})();
+if (typeof module !== 'undefined') module.exports = PHYS;
+
+</script>
+<script>
+const P = PHYS, v3 = P.v3, $ = id => document.getElementById(id);
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+// ---------- a small 3D view on a 2D canvas (orthographic, z up), dragged to orbit
+function View(canvas, scale) {
+  const v = { canvas, ctx: canvas.getContext("2d"), yaw: -0.6, pitch: 0.45, scale, w: 0, h: 0 };
+  function fit() {
+    const r = canvas.getBoundingClientRect(), d = devicePixelRatio || 1;
+    v.w = r.width; v.h = r.height; canvas.width = r.width * d; canvas.height = r.height * d; v.ctx.setTransform(d, 0, 0, d, 0, 0);
+  }
+  fit(); new ResizeObserver(fit).observe(canvas);
+  let drag = null;
+  canvas.addEventListener("pointerdown", e => { drag = { x: e.clientX, y: e.clientY }; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener("pointermove", e => { if (!drag) return; v.yaw += (e.clientX - drag.x) * 0.01; v.pitch = Math.max(-1.4, Math.min(1.4, v.pitch + (e.clientY - drag.y) * 0.01)); drag = { x: e.clientX, y: e.clientY }; v.dirty = true; });
+  canvas.addEventListener("pointerup", () => drag = null);
+  v.proj = p => {
+    const cy = Math.cos(v.yaw), sy = Math.sin(v.yaw), x1 = p.x * cy - p.y * sy, y1 = p.x * sy + p.y * cy;
+    const cp = Math.cos(v.pitch), sp = Math.sin(v.pitch), z2 = p.z * cp - y1 * sp;
+    return { x: v.w / 2 + x1 * v.scale, y: v.h / 2 - z2 * v.scale, depth: y1 * cp + p.z * sp };
+  };
+  v.clear = () => { v.ctx.clearRect(0, 0, v.w, v.h); };
+  v.line = (a, b, color, wdt = 1.5) => { const A = v.proj(a), B = v.proj(b), c = v.ctx; c.strokeStyle = color; c.lineWidth = wdt; c.beginPath(); c.moveTo(A.x, A.y); c.lineTo(B.x, B.y); c.stroke(); };
+  v.dot = (p, r, color) => { const A = v.proj(p), c = v.ctx; c.fillStyle = color; c.beginPath(); c.arc(A.x, A.y, r, 0, 7); c.fill(); };
+  v.grid = (n, step) => { const g = css("--grid"); for (let i = -n; i <= n; i++) { v.line(v3(i * step, -n * step, 0), v3(i * step, n * step, 0), g, 1); v.line(v3(-n * step, i * step, 0), v3(n * step, i * step, 0), g, 1); } };
+  v.box = (b, color, wdt = 1.6) => {
+    const ax = P.axesOf(b), h = b.half, pts = [];
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1])
+      pts.push(P.add(b.position, P.add(P.add(P.mul(ax[0], sx * h.x), P.mul(ax[1], sy * h.y)), P.mul(ax[2], sz * h.z))));
+    for (let i = 0; i < 8; i++) for (const bit of [1, 2, 4]) if (!(i & bit)) v.line(pts[i], pts[i | bit], color, wdt);
+  };
+  v.aabb = (a, color) => v.box({ half: a.half, position: a.center, orientation: P.IDENTITY() }, color, 1);
+  v.sphere = (s, color, wdt = 1.6) => {
+    const c = v.ctx, A = v.proj(s.position);
+    c.strokeStyle = color; c.lineWidth = wdt; c.beginPath(); c.arc(A.x, A.y, s.radius * v.scale, 0, 7); c.stroke();
+    for (const k of [0, 1]) {                          // two rings so it reads as round
+      c.beginPath(); c.lineWidth = 1;
+      for (let t = 0; t <= 40; t++) {
+        const a = t / 40 * Math.PI * 2, local = k ? v3(Math.cos(a), Math.sin(a), 0) : v3(Math.cos(a), 0, Math.sin(a));
+        const q = v.proj(P.add(s.position, P.mul(P.rotate(local, s.orientation), s.radius)));
+        t ? c.lineTo(q.x, q.y) : c.moveTo(q.x, q.y);
+      }
+      c.stroke();
+    }
+  };
+  v.shape = (s, color, wdt) => s.type === P.BOX ? v.box(s, color, wdt) : v.sphere(s, color, wdt);
+  v.arrow = (from, dir, length, color) => {
+    const to = P.add(from, P.mul(dir, length)); v.line(from, to, color, 2.5);
+    const A = v.proj(from), B = v.proj(to), ang = Math.atan2(B.y - A.y, B.x - A.x), c = v.ctx;
+    c.fillStyle = color; c.beginPath(); c.moveTo(B.x, B.y); c.lineTo(B.x - 10 * Math.cos(ang - 0.4), B.y - 10 * Math.sin(ang - 0.4)); c.lineTo(B.x - 10 * Math.cos(ang + 0.4), B.y - 10 * Math.sin(ang + 0.4)); c.fill();
+  };
+  return v;
+}
+
+// ---------- 1. two shapes
+const V1 = View($("c1"), 42);
+const lab = { t: 0, playing: false };
+function makeShape(type, pos, rot) { return type === 1 ? P.box(v3(1, 1, 1), pos, rot) : P.sphere(1.2, pos, rot); }
+function readLab() {
+  const rotB = P.rotorCombine(P.rotorFromAxisAngle(v3(0, 0, +$("ry").value)), P.rotorFromAxisAngle(v3(+$("rx").value, 0, 0)));
+  const a = makeShape(+$("ta").value, v3(0, 0, 0), P.rotorFromAxisAngle(v3(0, 0, +$("ra").value)));
+  const b = makeShape(+$("tb").value, v3(+$("bx").value, +$("by").value, +$("bz").value), rotB);
+  return [a, b];
+}
+function drawLab() {
+  const [a, b] = readLab(), c = P.detect(a, b);
+  V1.clear(); V1.grid(5, 1);
+  const ink = css("--ink"), blue = css("--blue"), lime = css("--lime");
+  V1.shape(a, ink, 1.8); V1.shape(b, c.hit ? lime : blue, 1.8);
+  if (c.hit) { V1.arrow(c.point, c.normal, 1.6, lime); V1.dot(c.point, 6, lime); }
+  $("read1").innerHTML = c.hit
+    ? `<span class="hit">Touching</span><br>Overlap: ${c.penetration.toFixed(3)}<br>Push apart along: (${c.normal.x.toFixed(2)}, ${c.normal.y.toFixed(2)}, ${c.normal.z.toFixed(2)})<br>Meeting point: (${c.point.x.toFixed(2)}, ${c.point.y.toFixed(2)}, ${c.point.z.toFixed(2)})`
+    : `<span class="miss">Not touching</span>`;
+}
+["ta", "tb", "bx", "by", "bz", "ry", "rx", "ra"].forEach(id => $(id).addEventListener("input", drawLab));
+const labDefaults = { ta: 1, tb: 1, bx: 2.2, by: 0.3, bz: 0.4, ry: 0.6, rx: 0.4, ra: 0 };
+$("reset1").addEventListener("click", () => { Object.entries(labDefaults).forEach(([k, v]) => $(k).value = v); lab.playing = false; $("play").textContent = "Play"; drawLab(); });
+$("play").addEventListener("click", () => { lab.playing = !lab.playing; $("play").textContent = lab.playing ? "Pause" : "Play"; });
+
+// ---------- 2. many shapes
+const V2 = View($("c2"), 16);
+let crowd = [], showTree = false, paused2 = false;
+function makeCrowd(n) {
+  const r = P.lcg(42); crowd = [];
+  for (let i = 0; i < n; i++) {
+    const p = v3(r() * 18, r() * 18, r() * 12), vel = v3(r() * 2, r() * 2, r() * 2), spin = v3(r() * 0.8, r() * 0.8, r() * 0.8);
+    const s = i % 2 ? P.sphere(0.5 + Math.abs(r()) * 0.6, p) : P.box(v3(0.4 + Math.abs(r()) * 0.5, 0.4 + Math.abs(r()) * 0.4, 0.4 + Math.abs(r()) * 0.4), p, P.rotorFromAxisAngle(v3(r(), r(), r())));
+    s.vel = vel; s.spin = spin; crowd.push(s);
+  }
+}
+function stepCrowd(dt) {
+  for (const s of crowd) {
+    s.position = P.add(s.position, P.mul(s.vel, dt));
+    for (const k of ["x", "y", "z"]) { const lim = k === "z" ? 6 : 9; if (Math.abs(s.position[k]) > lim) { s.vel[k] = -Math.sign(s.position[k]) * Math.abs(s.vel[k]); } }
+    s.orientation = P.rotorNormalize(P.rotorCombine(P.rotorFromAxisAngle(P.mul(s.spin, dt)), s.orientation));
+  }
+}
+function collect(n, out) { if (!n) return; out.push(n); collect(n.child[0], out); collect(n.child[1], out); }
+function drawCrowd() {
+  const root = P.bvhBuild(crowd), { pairs, tests } = P.bvhPairs(root);
+  const near = new Set(), touch = new Set(); let hits = 0;
+  for (const [a, b] of pairs) { near.add(a); near.add(b); if (P.detect(a, b).hit) { touch.add(a); touch.add(b); hits++; } }
+  V2.clear(); V2.grid(9, 2);
+  if (showTree) { const all = []; collect(root, all); all.filter(x => !P.isLeaf(x)).forEach(x => V2.aabb(x.box, css("--line"))); }
+  const ink = css("--soft"), blue = css("--blue"), lime = css("--lime");
+  for (const s of crowd) V2.shape(s, touch.has(s) ? lime : near.has(s) ? blue : ink, touch.has(s) ? 2 : 1.2);
+  const all = crowd.length * (crowd.length - 1) / 2;
+  $("read2").innerHTML = `Shapes: ${crowd.length}<br>Box checks with the tree: ${tests}<br>Without it: ${all}<br>Near pairs: ${pairs.length}<br>Touching: ${hits}`;
+}
+$("count").addEventListener("input", e => { makeCrowd(+e.target.value); drawCrowd(); });
+$("tree").addEventListener("click", e => { showTree = !showTree; e.target.setAttribute("aria-pressed", showTree); e.target.textContent = showTree ? "Hide tree boxes" : "Show tree boxes"; drawCrowd(); });
+$("pause2").addEventListener("click", e => { paused2 = !paused2; e.target.textContent = paused2 ? "Play" : "Pause"; });
+
+// ---------- 3. springs and particles
+const V3v = View($("c3"), 34);
+let chain, springs, sparks, sparkAge, rand3;
+function makeChain() {
+  chain = []; springs = []; sparks = []; sparkAge = 0; rand3 = P.lcg(1);
+  for (let i = 0; i < 9; i++) chain.push(P.point(v3(i * 0.55, 0, 4.5), i === 0 ? 0 : 1));
+  for (let i = 0; i < 8; i++) springs.push(P.spring(chain[i], chain[i + 1], +$("stiff").value, 0.5));
+}
+function stepSprings(dt) {
+  for (const s of springs) { s.k = +$("stiff").value; P.applySpring(s); }
+  for (const p of chain) P.integrate(p, dt);
+  for (const p of sparks) P.integrate(p, dt);
+  if (sparks.length && (sparkAge += dt) > 4) sparks = [];
+}
+function drawSprings() {
+  V3v.clear(); V3v.grid(6, 1);
+  const ink = css("--ink"), blue = css("--blue"), lime = css("--lime");
+  V3v.line(v3(0, 0, 4.5), v3(0, 0, 0), css("--line"), 1);
+  for (const s of springs) V3v.line(s.a.p, s.b.p, blue, 2);
+  chain.forEach((p, i) => V3v.dot(p.p, i ? 5 : 7, i ? ink : css("--soft")));
+  for (const p of sparks) V3v.dot(p.p, 2.5, lime);
+}
+$("shake").addEventListener("click", () => { chain[chain.length - 1].v = P.add(chain[chain.length - 1].v, v3(0, 6, 4)); });
+$("burst").addEventListener("click", () => {
+  sparks = []; sparkAge = 0;
+  for (let i = 0; i < 160; i++) sparks.push(P.point(v3(0, 0, 0.5), P.inverseMass(1)));
+  rand3 = P.lcg(1); P.explode(sparks, 10000, rand3);
+});
+$("reset3").addEventListener("click", makeChain);
+
+// ---------- one loop, fixed physics step (same result on every machine)
+makeCrowd(50); makeChain(); drawLab(); drawCrowd(); drawSprings();
+const DT = 1 / 120; let last = performance.now(), acc = 0;
+function frame(now) {
+  acc += Math.min(0.1, (now - last) / 1000); last = now;
+  while (acc >= DT) {
+    if (lab.playing) {
+      lab.t += DT;
+      $("bx").value = (Math.cos(lab.t * 0.6) * 3.5).toFixed(2);
+      $("ry").value = ((lab.t * 0.5) % 6.28 - 3.14).toFixed(2);
+      $("rx").value = (Math.sin(lab.t * 0.4) * 1.2).toFixed(2);
+    }
+    if (!paused2) stepCrowd(DT);
+    for (let k = 0; k < 4; k++) stepSprings(DT / 4);
+    acc -= DT;
+  }
+  drawLab(); drawCrowd(); drawSprings();
+  requestAnimationFrame(frame);
+}
+if (reduce) { paused2 = true; $("pause2").textContent = "Play"; }
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

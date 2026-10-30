@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Goal planner, from cptclvtch’s code</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef1ec; --surface:#ffffff; --ink:#132840; --soft:#4a5d73; --line:#c9d3d8;
+  --slate:#0d2038; --lime:#9fb52a; --lime-bg:#eef5c8; --blue:#2f5f97; --blue-bg:#e3ecf6; --warn:#b4442c;
+  --mono:"Share Tech Mono", ui-monospace, "Courier New", monospace;
+  --serif:"Literata", Georgia, "Times New Roman", serif;
+  color-scheme: light;
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0b1a2e; --surface:#10233c; --ink:#e6ece4; --soft:#9fb0c2; --line:#26405e;
+    --lime:#d3e870; --lime-bg:#33421a; --blue:#8fb6e6; --blue-bg:#1a3456; --warn:#f19a7f; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0b1a2e; --surface:#10233c; --ink:#e6ece4; --soft:#9fb0c2; --line:#26405e;
+  --lime:#d3e870; --lime-bg:#33421a; --blue:#8fb6e6; --blue-bg:#1a3456; --warn:#f19a7f; color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--serif);font-size:18px;line-height:1.6}
+a{color:var(--blue)}
+:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+header{background:#0d2038;color:#e9efe7}
+.head-in{max-width:1100px;margin:0 auto;padding:40px 24px 30px}
+header h1{font-family:var(--mono);font-weight:400;font-size:clamp(2.2rem,6vw,4rem);line-height:1.05;margin:0 0 10px}
+header p{margin:0;max-width:40em;color:#cfd9d2}
+main{max-width:1100px;margin:0 auto;padding:0 24px}
+section{padding:40px 0 4px}
+h2{font-family:var(--mono);font-weight:400;font-size:1.7rem;margin:0 0 12px}
+h3{font-family:var(--mono);font-weight:400;font-size:1.15rem;margin:0 0 10px}
+.prose{max-width:38em}
+.prose p{margin:0 0 1em}
+.panel{border:1px solid var(--line);background:var(--surface);border-radius:6px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px;border-bottom:1px solid var(--line)}
+label.lbl{font-family:var(--mono);font-size:.9rem;color:var(--soft)}
+select,input,button{font-family:var(--mono);font-size:.95rem;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 10px;min-height:38px}
+button{cursor:pointer}
+input[type=number]{width:6.5em}
+#scenario{flex:1 1 240px;min-width:0;max-width:100%}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+@media (max-width:820px){.cols{grid-template-columns:1fr}}
+.col{padding:14px}
+.col+.col{border-left:1px solid var(--line)}
+@media (max-width:820px){.col+.col{border-left:0;border-top:1px solid var(--line)}}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 0;border-top:1px dashed var(--line)}
+.row:first-of-type{border-top:0}
+.row .name{flex:1 1 11em;min-width:0}
+.goal select.st{flex:1 1 10em;min-width:0}
+.icon{min-width:38px;padding:6px}
+.add{margin-top:10px}
+.about-sc{padding:0 14px 14px;margin:0;color:var(--soft);font-size:.95rem}
+
+.result{margin-top:22px}
+.verdict{font-family:var(--mono);font-size:1.05rem;margin:0 0 12px}
+.verdict.bad{color:var(--warn)}
+ol.plan{list-style:none;padding:0;margin:0;counter-reset:s}
+ol.plan li{counter-increment:s;display:grid;grid-template-columns:2.6em minmax(0,1fr);gap:4px 10px;padding:10px 0;border-top:1px solid var(--line)}
+ol.plan li::before{content:counter(s);font-family:var(--mono);font-size:1.3rem;color:var(--blue);grid-row:span 2}
+.act{font-family:var(--mono);font-size:1.05rem}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-family:var(--mono);font-size:.85rem;padding:2px 8px;border-radius:3px;background:var(--lime-bg);border:1px solid var(--lime)}
+.chip.goal{background:var(--blue-bg);border-color:var(--blue)}
+.final{margin-top:14px;font-size:.95rem;color:var(--soft)}
+
+dl.actions{display:grid;grid-template-columns:minmax(0,14em) minmax(0,1fr);margin:0;font-size:.95rem}
+dl.actions dt{font-family:var(--mono);padding:8px 14px 8px 0;border-top:1px dashed var(--line)}
+dl.actions dd{margin:0;padding:8px 0;border-top:1px dashed var(--line)}
+dl.actions .k{color:var(--soft)}
+@media (max-width:640px){dl.actions{grid-template-columns:1fr} dl.actions dd{border-top:0;padding-top:0}}
+footer{max-width:1100px;margin:48px auto 0;padding:24px;border-top:1px solid var(--line);font-size:.9rem;color:var(--soft)}
+</style>
+</head>
+<body>
+<header><div class="head-in">
+  <h1>Goal planner</h1>
+  <p>Give a character a goal and a list of things it can do, and it works out the steps on its own. Built on the goal-planning code cptclvtch was writing for his physics engine project.</p>
+</div></header>
+
+<main>
+  <section aria-labelledby="try">
+    <h2 id="try">Try it</h2>
+    <div class="prose"><p>Change where things start or what the goal is, and the plan redraws. Each action only happens if its needs are met, so the planner has to set things up in the right order.</p></div>
+    <div class="panel">
+      <div class="bar">
+        <label class="lbl" for="scenario">Scenario</label>
+        <select id="scenario"></select>
+        <button id="resetbtn" type="button">Reset scenario</button>
+      </div>
+      <p id="about-sc" class="about-sc"></p>
+      <div class="cols">
+        <div class="col"><h3>Starting state</h3><div id="start"></div></div>
+        <div class="col"><h3>Goal</h3><div id="goals"></div><button id="addgoal" class="add" type="button">Add a goal</button></div>
+      </div>
+    </div>
+    <div class="result" aria-live="polite">
+      <p id="verdict" class="verdict"></p>
+      <ol id="plan" class="plan"></ol>
+      <p id="final" class="final"></p>
+    </div>
+  </section>
+
+  <section aria-labelledby="acts">
+    <h2 id="acts">What the character can do</h2>
+    <dl id="actions" class="actions"></dl>
+  </section>
+
+  <section aria-labelledby="how">
+    <h2 id="how">How it works</h2>
+    <div class="prose">
+      <p>The world is a short list of numbers: where someone is, how much energy they have, how many slices of bread are in the fridge. An action has needs, like being at the market with at least 3 coins, and effects, like setting a value, adding to it or taking from it. If an effect would take a number below zero, the action can’t happen.</p>
+      <p>The planner tries actions from the starting state, keeps track of every situation it has already reached, and stops at the shortest list of steps that meets the goal. To decide what to try first, it uses his scoring rule: an action earns a point for touching something the goal cares about, and another for pushing it the right way.</p>
+      <p>The world states, the six kinds of needs, the three kinds of effects, the action list and the scoring rule are his, along with Jon’s sandwich scenario from his test file. His planning step was still marked unfinished in his code, so the search that strings actions into a full plan was finished here, following the way he had set it up.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Planner design by <a href="https://github.com/cptclvtch">cptclvtch</a>, from <a href="https://github.com/cptclvtch/crossplatform_app">crossplatform_app</a>. See also his language, <a href="glossa-mechani.html">Glossa Mechani</a>. Shared in his memory by a friend, not for sale. <a href="https://dailyhobbyist.com">Back to DailyHobbyist</a>
+</footer>
+
+<script>
+// GOAP (goal-oriented action planning) — built on cptclvtch's design from crossplatform_app/apis/AI/GOAP.
+// His parts: numbered world states (16-bit values), requirement types NONE/NEAR/LESS/L_EQUAL/EQUAL/G_EQUAL/GREATER,
+// effects SET/INC/DEC that fail instead of wrapping, named actions, agents with a goal and an action plan,
+// and his scoring rule (an action earns a point for touching a goal state and another for pushing it the right way).
+// Finished here: the search that strings actions into a full plan (his make_plan was marked FIXME).
+const GOAP = (() => {
+  const REQ = { NONE: 0, NEAR: 1, LESS: 2, L_EQUAL: 3, EQUAL: 4, G_EQUAL: 5, GREATER: 6 };
+  const REQ_TEXT = ['-/-', 'near', '<', '<=', '==', '>=', '>'];
+  const EFF = { SET: 0, INC: 1, DEC: 2 };
+  const EFF_TEXT = ['=', '+', '−'];
+  const MAXV = 0xFFFF;
+
+  function meets(state, r) {
+    const a = state[r.state] ?? 0, b = r.value;
+    switch (r.type) {
+      case REQ.NEAR: case REQ.EQUAL: return a === b;
+      case REQ.LESS: return a < b;
+      case REQ.L_EQUAL: return a <= b;
+      case REQ.G_EQUAL: return a >= b;
+      case REQ.GREATER: return a > b;
+      default: return true;
+    }
+  }
+  const allMet = (state, reqs) => reqs.every(r => meets(state, r));
+
+  // his execute_action: check requirements, then apply effects; over/underflow makes the action fail
+  function apply(state, action) {
+    if (!allMet(state, action.requires)) return null;
+    const s = state.slice();
+    for (const e of action.effects) {
+      const a = s[e.state] ?? 0;
+      if (e.type === EFF.SET) s[e.state] = e.value;
+      else if (e.type === EFF.INC) { if (a + e.value > MAXV) return null; s[e.state] = a + e.value; }
+      else { if (e.value > a) return null; s[e.state] = a - e.value; }
+    }
+    return s;
+  }
+
+  // his pick_best_action scoring, used here to try promising actions first
+  function direction(state, goal) {
+    const a = state[goal.state] ?? 0;
+    if (goal.type >= REQ.EQUAL && goal.value > a) return EFF.INC;
+    if (goal.type <= REQ.EQUAL && goal.type !== REQ.NONE && goal.value < a) return EFF.DEC;
+    return null;
+  }
+  function score(state, action, goals) {
+    let pts = 0;
+    for (const g of goals) {
+      if (meets(state, g)) continue;
+      const dir = direction(state, g);
+      for (const e of action.effects) if (e.state === g.state) { pts++; if (e.type === dir || e.type === EFF.SET) pts++; }
+    }
+    return pts;
+  }
+
+  // distance guess: how far each unmet goal value is from being satisfied, in steps of the biggest change any action makes
+  function estimate(state, goals, actions) {
+    let h = 0;
+    for (const g of goals) {
+      if (meets(state, g)) continue;
+      let best = 0;
+      for (const a of actions) for (const e of a.effects) if (e.state === g.state) best = Math.max(best, e.type === EFF.SET ? MAXV : e.value);
+      const a = state[g.state] ?? 0;
+      const gap = Math.max(1, Math.abs(g.value - a));
+      h += best ? Math.ceil(gap / best) : 99;
+    }
+    return h;
+  }
+
+  // A* search over world states; each action costs its cost (default 1)
+  function plan(start, goals, actions, limit = 40000) {
+    if (allMet(start, goals)) return { ok: true, steps: [], states: [start], explored: 0 };
+    const key = s => s.join(',');
+    const open = [{ s: start, g: 0, f: estimate(start, goals, actions), path: [] }];
+    const seen = new Map([[key(start), 0]]);
+    let explored = 0;
+    while (open.length && explored < limit) {
+      let bi = 0;
+      for (let i = 1; i < open.length; i++) if (open[i].f < open[bi].f || (open[i].f === open[bi].f && open[i].g > open[bi].g)) bi = i;
+      const cur = open.splice(bi, 1)[0];
+      explored++;
+      if (allMet(cur.s, goals)) {
+        const states = [start]; let s = start;
+        for (const i of cur.path) { s = apply(s, actions[i]); states.push(s); }
+        return { ok: true, steps: cur.path, states, explored };
+      }
+      const order = actions.map((a, i) => i).sort((x, y) => score(cur.s, actions[y], goals) - score(cur.s, actions[x], goals));
+      for (const i of order) {
+        const ns = apply(cur.s, actions[i]);
+        if (!ns) continue;
+        const g = cur.g + (actions[i].cost ?? 1), k = key(ns);
+        if (seen.has(k) && seen.get(k) <= g) continue;
+        seen.set(k, g);
+        open.push({ s: ns, g, f: g + estimate(ns, goals, actions), path: cur.path.concat(i) });
+      }
+    }
+    return { ok: false, explored, reason: explored >= limit ? 'limit' : 'none' };
+  }
+
+  return { REQ, REQ_TEXT, EFF, EFF_TEXT, meets, allMet, apply, score, plan };
+})();
+if (typeof module !== 'undefined') module.exports = GOAP;
+
+</script>
+<script>
+// Scenario data: plain lists so the page can edit them.
+const SCENARIOS = (() => {
+  const R = { NONE: 0, NEAR: 1, LESS: 2, L_EQUAL: 3, EQUAL: 4, G_EQUAL: 5, GREATER: 6 }, E = { SET: 0, INC: 1, DEC: 2 };
+  const req = (state, type, value) => ({ state, type, value });
+  const eff = (state, type, value) => ({ state, type, value });
+  return [
+    {
+      name: "Jon's sandwich (his test)",
+      about: "This is the scenario from his own test file. Jon is at his apartment with one slice of ham and no bread, and wants his hunger down to 2 or less. Each sandwich lowers hunger by one and takes 1 slice of bread and 2 of ham.",
+      states: ["Jon's location", "Jon's hunger level", "Bread slices in fridge", "Ham slices in fridge", "Sandwiches in fridge", "Cashier's location"],
+      places: { 0: ["Apartment", "Grocery store"], 5: ["Apartment", "Grocery store"] },
+      start: [0, 5, 0, 1, 0, 1],
+      goals: [req(1, R.L_EQUAL, 2)],
+      actions: [
+        { name: "Idle", requires: [], effects: [] },
+        { name: "Check fridge", requires: [req(0, R.NEAR, 0)], effects: [] },
+        { name: "Make sandwich", requires: [req(0, R.NEAR, 0), req(2, R.G_EQUAL, 1), req(3, R.G_EQUAL, 2)], effects: [eff(2, E.DEC, 1), eff(3, E.DEC, 2), eff(4, E.INC, 1)] },
+        { name: "Eat sandwich", requires: [req(0, R.NEAR, 0), req(4, R.G_EQUAL, 1)], effects: [eff(4, E.DEC, 1), eff(1, E.DEC, 1)] },
+        { name: "Buy bread", requires: [req(0, R.NEAR, 1), req(5, R.NEAR, 1)], effects: [eff(2, E.INC, 10)] },
+        { name: "Buy ham", requires: [req(0, R.NEAR, 1), req(5, R.NEAR, 1)], effects: [eff(3, E.INC, 4)] },
+        { name: "Go to grocery store", requires: [], effects: [eff(0, E.SET, 1)] },
+        { name: "Go to apartment", requires: [], effects: [eff(0, E.SET, 0)] }
+      ]
+    },
+    {
+      name: "Villager builds a wall",
+      about: "A villager starts at home with a few coins and no axe, and wants a wall two rows high. Chopping and building use energy, walking costs a little, and only sleep at home restores it. The planner has to work out buying the axe, how much wood to cut, and when to go home and sleep.",
+      states: ["Location", "Energy", "Wood carried", "Wall rows built", "Has axe", "Coins"],
+      places: { 0: ["Home", "Forest", "Building site", "Market"], 4: ["No", "Yes"] },
+      start: [0, 6, 0, 0, 0, 3],
+      goals: [req(3, R.G_EQUAL, 2)],
+      actions: [
+        { name: "Walk home", requires: [req(1, R.G_EQUAL, 1)], effects: [eff(0, E.SET, 0), eff(1, E.DEC, 1)] },
+        { name: "Walk to the forest", requires: [req(1, R.G_EQUAL, 1)], effects: [eff(0, E.SET, 1), eff(1, E.DEC, 1)] },
+        { name: "Walk to the building site", requires: [req(1, R.G_EQUAL, 1)], effects: [eff(0, E.SET, 2), eff(1, E.DEC, 1)] },
+        { name: "Walk to the market", requires: [req(1, R.G_EQUAL, 1)], effects: [eff(0, E.SET, 3), eff(1, E.DEC, 1)] },
+        { name: "Buy an axe", requires: [req(0, R.NEAR, 3), req(4, R.EQUAL, 0), req(5, R.G_EQUAL, 3)], effects: [eff(4, E.SET, 1), eff(5, E.DEC, 3)] },
+        { name: "Chop wood", requires: [req(0, R.NEAR, 1), req(4, R.EQUAL, 1), req(1, R.G_EQUAL, 2)], effects: [eff(2, E.INC, 2), eff(1, E.DEC, 2)] },
+        { name: "Build a row of wall", requires: [req(0, R.NEAR, 2), req(2, R.G_EQUAL, 3), req(1, R.G_EQUAL, 3)], effects: [eff(2, E.DEC, 3), eff(3, E.INC, 1), eff(1, E.DEC, 3)] },
+        { name: "Sleep", requires: [req(0, R.NEAR, 0)], effects: [eff(1, E.SET, 10)] },
+        { name: "Sell wood", requires: [req(0, R.NEAR, 3), req(2, R.G_EQUAL, 2)], effects: [eff(2, E.DEC, 2), eff(5, E.INC, 1)] }
+      ]
+    }
+  ];
+})();
+if (typeof module !== 'undefined') module.exports = SCENARIOS;
+
+</script>
+<script>
+const $ = id => document.getElementById(id);
+const REQ_WORD = ["any", "is", "under", "at most", "exactly", "at least", "over"];
+let sc, start, goals;
+
+SCENARIOS.forEach((s, i) => { const o = document.createElement("option"); o.value = i; o.textContent = s.name; $("scenario").appendChild(o); });
+
+function label(st, v) { const p = sc.places && sc.places[st]; return p && p[v] !== undefined ? p[v] : String(v); }
+function valueInput(st, v, onchange, aria) {
+  const p = sc.places && sc.places[st];
+  let el;
+  if (p) { el = document.createElement("select"); p.forEach((n, i) => { const o = document.createElement("option"); o.value = i; o.textContent = n; el.appendChild(o); }); el.value = v; }
+  else { el = document.createElement("input"); el.type = "number"; el.min = 0; el.max = 65535; el.value = v; el.inputMode = "numeric"; }
+  el.setAttribute("aria-label", aria);
+  el.addEventListener("change", () => { let n = Math.max(0, Math.min(65535, parseInt(el.value, 10) || 0)); onchange(n); });
+  return el;
+}
+function drawStart() {
+  const box = $("start"); box.innerHTML = "";
+  sc.states.forEach((name, st) => {
+    const row = document.createElement("div"); row.className = "row";
+    const n = document.createElement("span"); n.className = "name"; n.textContent = name;
+    row.append(n, valueInput(st, start[st], v => { start[st] = v; replan(); }, name + " at the start"));
+    box.appendChild(row);
+  });
+}
+function drawGoals() {
+  const box = $("goals"); box.innerHTML = "";
+  goals.forEach((g, gi) => {
+    const row = document.createElement("div"); row.className = "row goal";
+    const st = document.createElement("select"); st.className = "st"; st.setAttribute("aria-label", "Goal " + (gi + 1) + " state");
+    sc.states.forEach((n, i) => { const o = document.createElement("option"); o.value = i; o.textContent = n; st.appendChild(o); });
+    st.value = g.state;
+    st.addEventListener("change", () => { g.state = +st.value; g.value = Math.min(g.value, sc.places && sc.places[g.state] ? sc.places[g.state].length - 1 : g.value); drawGoals(); replan(); });
+    const ty = document.createElement("select"); ty.setAttribute("aria-label", "Goal " + (gi + 1) + " comparison");
+    [4, 5, 3, 6, 2].forEach(t => { const o = document.createElement("option"); o.value = t; o.textContent = REQ_WORD[t]; ty.appendChild(o); });
+    ty.value = g.type === 1 ? 4 : g.type;
+    ty.addEventListener("change", () => { g.type = +ty.value; replan(); });
+    const del = document.createElement("button"); del.type = "button"; del.className = "icon"; del.textContent = "×"; del.setAttribute("aria-label", "Remove goal " + (gi + 1));
+    del.addEventListener("click", () => { goals.splice(gi, 1); drawGoals(); replan(); });
+    row.append(st, ty, valueInput(g.state, g.value, v => { g.value = v; replan(); }, "Goal " + (gi + 1) + " value"), del);
+    box.appendChild(row);
+  });
+}
+function describe(list, isReq) {
+  return list.map(x => isReq
+    ? `${sc.states[x.state]} ${REQ_WORD[x.type === 1 ? 4 : x.type]} ${label(x.state, x.value)}`
+    : x.type === 0 ? `${sc.states[x.state]} becomes ${label(x.state, x.value)}` : `${sc.states[x.state]} ${x.type === 1 ? "+" : "−"}${x.value}`).join("; ");
+}
+function drawActions() {
+  $("actions").innerHTML = sc.actions.map(a =>
+    `<dt>${a.name}</dt><dd>${a.requires.length ? `<span class="k">Needs:</span> ${describe(a.requires, true)}<br>` : ""}${a.effects.length ? `<span class="k">Does:</span> ${describe(a.effects, false)}` : `<span class="k">Changes nothing.</span>`}</dd>`).join("");
+}
+function replan() {
+  const goalSet = new Set(goals.map(g => g.state));
+  if (!goals.length) { $("verdict").className = "verdict"; $("verdict").textContent = "Add a goal to get a plan."; $("plan").innerHTML = ""; $("final").textContent = ""; return; }
+  const r = GOAP.plan(start, goals, sc.actions);
+  if (!r.ok) {
+    $("verdict").className = "verdict bad";
+    $("verdict").textContent = r.reason === "limit"
+      ? `No plan found after trying ${r.explored.toLocaleString()} situations. Try a nearer goal.`
+      : "No plan reaches that goal from here. Something it needs can’t be gotten with these actions.";
+    $("plan").innerHTML = ""; $("final").textContent = ""; return;
+  }
+  $("verdict").className = "verdict";
+  $("verdict").textContent = r.steps.length ? `${r.steps.length} step${r.steps.length === 1 ? "" : "s"}, found after trying ${r.explored.toLocaleString()} situations.` : "The goal is already met. Nothing to do.";
+  $("plan").innerHTML = r.steps.map((ai, k) => {
+    const before = r.states[k], after = r.states[k + 1];
+    const chips = sc.states.map((n, st) => before[st] !== after[st]
+      ? `<span class="chip${goalSet.has(st) ? " goal" : ""}">${n}: ${label(st, before[st])} → ${label(st, after[st])}</span>` : "").join("");
+    return `<li><span class="act">${sc.actions[ai].name}</span><span class="chips">${chips || '<span class="k">no change</span>'}</span></li>`;
+  }).join("");
+  const end = r.states[r.states.length - 1];
+  $("final").textContent = r.steps.length ? "End: " + sc.states.map((n, st) => `${n} ${label(st, end[st])}`).join(", ") + "." : "";
+}
+function load(i) {
+  sc = SCENARIOS[i]; start = sc.start.slice(); goals = sc.goals.map(g => ({ ...g }));
+  $("about-sc").textContent = sc.about; drawStart(); drawGoals(); drawActions(); replan();
+}
+$("scenario").addEventListener("change", e => load(+e.target.value));
+$("resetbtn").addEventListener("click", () => load(+$("scenario").value));
+$("addgoal").addEventListener("click", () => { goals.push({ state: 0, type: 4, value: 0 }); drawGoals(); replan(); });
+load(0);
+</script>
+</body>
+</html>
