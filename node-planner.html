@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Node planner, from cptclvtch’s HFSTS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef1ec; --surface:#ffffff; --ink:#132840; --soft:#4a5d73; --line:#c9d3d8;
+  --lime:#8aa020; --lime-bg:#eef5c8; --blue:#2f5f97; --blue-bg:#e3ecf6; --warn:#b4442c; --grid:#e3e8e6;
+  --mono:"Share Tech Mono", ui-monospace, "Courier New", monospace;
+  --serif:"Literata", Georgia, "Times New Roman", serif;
+  color-scheme: light;
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0b1a2e; --surface:#10233c; --ink:#e6ece4; --soft:#9fb0c2; --line:#2c4868;
+    --lime:#d3e870; --lime-bg:#33421a; --blue:#8fb6e6; --blue-bg:#1a3456; --warn:#f19a7f; --grid:#15294a; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0b1a2e; --surface:#10233c; --ink:#e6ece4; --soft:#9fb0c2; --line:#2c4868;
+  --lime:#d3e870; --lime-bg:#33421a; --blue:#8fb6e6; --blue-bg:#1a3456; --warn:#f19a7f; --grid:#15294a; color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--serif);font-size:18px;line-height:1.6}
+a{color:var(--blue)}
+:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+header{background:#0d2038;color:#e9efe7}
+.head-in{max-width:1180px;margin:0 auto;padding:40px 24px 30px}
+header h1{font-family:var(--mono);font-weight:400;font-size:clamp(2.2rem,6vw,4rem);line-height:1.05;margin:0 0 10px}
+header p{margin:0;max-width:42em;color:#cfd9d2}
+main{max-width:1180px;margin:0 auto;padding:0 24px}
+section{padding:36px 0 4px}
+h2{font-family:var(--mono);font-weight:400;font-size:1.7rem;margin:0 0 12px}
+h3{font-family:var(--mono);font-weight:400;font-size:1.1rem;margin:0 0 8px}
+.prose{max-width:40em}
+.prose p{margin:0 0 1em}
+select,button,input{font-family:var(--mono);font-size:.92rem;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:5px 9px;min-height:36px}
+button{cursor:pointer}
+button.primary{background:var(--blue);border-color:var(--blue);color:var(--surface)}
+.panel{border:1px solid var(--line);background:var(--surface);border-radius:6px;overflow:hidden}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)}
+.bar label{font-family:var(--mono);font-size:.85rem;color:var(--soft)}
+.sep{flex:1}
+#board{position:relative;height:560px;overflow:hidden;touch-action:none;cursor:grab;
+  background-color:var(--surface);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px)}
+#board.panning{cursor:grabbing}
+#world{position:absolute;left:0;top:0;transform-origin:0 0}
+svg#wires{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+svg#wires path{fill:none;stroke:var(--blue);stroke-width:2}
+.chip{position:absolute;transform:translate(-50%,-50%);font-family:var(--mono);font-size:.75rem;background:var(--surface);border:1px solid var(--blue);color:var(--blue);border-radius:10px;padding:1px 8px;white-space:nowrap;cursor:pointer;max-width:160px;overflow:hidden;text-overflow:ellipsis}
+.chip.sel{background:var(--blue-bg)}
+.node{position:absolute;width:230px;background:var(--surface);border:1px solid var(--line);border-radius:6px;box-shadow:0 1px 0 var(--line);cursor:default}
+.node.sel{border-color:var(--blue);box-shadow:0 0 0 2px var(--blue-bg)}
+.node.target{border-color:var(--lime);box-shadow:0 0 0 3px var(--lime-bg)}
+.nhead{display:flex;align-items:center;gap:6px;padding:4px 6px 4px 10px;border-bottom:1px solid var(--line);cursor:move;font-family:var(--mono);font-size:.85rem;color:var(--soft);touch-action:none}
+.nhead .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nhead button{min-height:28px;padding:0 7px;font-size:.9rem}
+.nbody{padding:6px 10px 8px}
+.field{display:block;margin:4px 0}
+.field span{display:block;font-family:var(--mono);font-size:.72rem;color:var(--soft)}
+.field input{width:100%;min-height:30px;padding:3px 6px;font-family:var(--serif);font-size:.9rem}
+.field input[type=number]{font-family:var(--mono)}
+.port{position:absolute;right:-11px;top:50%;width:22px;height:22px;margin-top:-11px;border-radius:50%;border:2px solid var(--blue);background:var(--surface);padding:0;min-height:0;cursor:crosshair}
+.port.on{background:var(--lime);border-color:var(--lime)}
+.addf{display:flex;gap:4px;margin-top:6px}
+.addf input{flex:1;min-width:0;min-height:30px;padding:3px 6px}
+.addf select,.addf button{min-height:30px;padding:2px 6px;font-size:.8rem}
+.hint{font-size:.85rem;color:var(--soft);margin:0;padding:8px 12px;border-top:1px solid var(--line)}
+.hint.live{color:var(--lime)}
+.inspect{padding:10px 12px;border-top:1px solid var(--line);display:none}
+.inspect.on{display:block}
+.inspect .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.inspect .field{min-width:12em}
+.tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:18px}
+@media (max-width:820px){.tools{grid-template-columns:1fr}}
+.box{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:12px 14px}
+.drow{display:flex;gap:6px;margin:6px 0}
+.drow input{flex:1;min-width:0}
+textarea{width:100%;min-height:110px;font-family:var(--mono);font-size:.8rem;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px}
+.msg{font-family:var(--mono);font-size:.85rem;color:var(--soft);min-height:1.4em;margin:6px 0 0}
+.msg.bad{color:var(--warn)}
+footer{max-width:1180px;margin:48px auto 0;padding:24px;border-top:1px solid var(--line);font-size:.9rem;color:var(--soft)}
+</style>
+</head>
+<body>
+<header><div class="head-in">
+  <h1>Node planner</h1>
+  <p>Ideas as boxes and arrows. This is the node editor cptclvtch was building in HFSTS, finished from his design notes: goals and solutions for thinking through a problem, planner goals with time to complete, neurons with weighted connections, and comments.</p>
+</div></header>
+
+<main>
+  <section aria-labelledby="ed">
+    <h2 id="ed">The board</h2>
+    <div class="prose"><p>Drag the empty board to move around, and drag a box by its top bar. To connect two boxes, tap the circle on one box, then tap the other box. Tap the label on a connection to edit it. Your board is kept in this browser.</p></div>
+    <div class="panel">
+      <div class="bar">
+        <label for="ctx">Show</label><select id="ctx"></select>
+        <label for="ntype">Add</label><select id="ntype"></select><button id="add" type="button" class="primary">Add box</button>
+        <span class="sep"></span>
+        <button id="zout" type="button" aria-label="Zoom out">−</button><button id="zin" type="button" aria-label="Zoom in">+</button>
+        <button id="fit" type="button">Fit</button>
+      </div>
+      <div id="board" aria-label="Node board">
+        <div id="world"><svg id="wires" aria-hidden="true"></svg></div>
+      </div>
+      <p id="hint" class="hint">Tap a circle to start a connection.</p>
+      <div id="inspect" class="inspect" aria-live="polite"></div>
+    </div>
+
+    <div class="tools">
+      <div class="box">
+        <h3>Make a new kind of box</h3>
+        <p class="hint" style="padding:0 0 8px;border:0">His “component designer”: name it, say which tool it belongs to, and list what it holds.</p>
+        <div class="drow"><input id="dname" placeholder="Name, like Shop task" aria-label="Box name"></div>
+        <div class="drow"><input id="dctx" placeholder="Tool, like Planner" list="ctxlist" aria-label="Which tool it belongs to"><datalist id="ctxlist"></datalist></div>
+        <div id="dcomps"></div>
+        <div class="drow"><button id="drow" type="button">Add a field</button><button id="dmake" type="button" class="primary">Create it</button></div>
+        <p id="dmsg" class="msg" aria-live="polite"></p>
+      </div>
+      <div class="box">
+        <h3>Save and load</h3>
+        <p class="hint" style="padding:0 0 8px;border:0">Copy the board as text to keep it anywhere, or paste a saved board to open it.</p>
+        <textarea id="io" aria-label="Saved board text" spellcheck="false"></textarea>
+        <div class="drow"><button id="copy" type="button">Copy board</button><button id="loadbtn" type="button">Open pasted board</button><button id="example" type="button">His plan</button><button id="clear" type="button">Clear</button></div>
+        <p id="iomsg" class="msg" aria-live="polite"></p>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="his">
+    <h2 id="his">What came from him</h2>
+    <div class="prose">
+      <p>His graph code defined the shape of it all: a board is a list of boxes, each box has a position and a list of parts, and each part holds text, a whole number or a decimal number. His notes listed the first kinds of box: Goal and Solution for a design tool, a Planner goal with a time to complete, a Neuron with weighted connections for a neural network, and a Comment with a title and content.</p>
+      <p>His notes also said what he wanted next, in order: build a graph in code, save and load it, draw it, pan around, add and remove boxes, add and remove connections, then a tool for designing new kinds of box. He wanted connections to carry their own parts, and to filter what you see by which tool it belongs to. His code got as far as the first step and the start of drawing; the rest is built here from those notes. “His plan” loads that list as a board.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Design and notes by <a href="https://github.com/cptclvtch">cptclvtch</a>, from <a href="https://github.com/cptclvtch/HFSTS">HFSTS</a>. See also his <a href="glossa-mechani.html">language</a>, <a href="goal-planner.html">goal planner</a> and <a href="collision-lab.html">collision lab</a>. Shared in his memory by a friend, not for sale. <a href="https://dailyhobbyist.com">Back to DailyHobbyist</a>
+</footer>
+
+<script>
+// Node graph model — built on cptclvtch's HFSTS (general_purpose_graph/api.h + design_scratchpad.txt).
+// HIS: a graph is a flat list of nodes; a node has a position, a size and a list of components; a component holds
+//   text, a whole number or a decimal number; error codes NO_NODE / NO_COMPONENT / NO_GRAPH; node types and component
+//   types taken from his scratchpad (Goal, Solution, Planner goal with time to complete, Neuron, weighted connection, Comment).
+// FROM HIS NOTES, built here: connections (his add_connection was commented out), connections carrying components,
+//   remove_node_from_graph (on his To Do list), a component designer (new node types), context filtering,
+//   and save/load (his "node graph loading/saving" stage).
+const GRAPH = (() => {
+  const ERR = { NONE: 0, NO_NODE: 1, NO_COMPONENT: 2, NO_GRAPH: 3, BAD_INPUT: 5 };
+  const KINDS = ['text', 'integer', 'float'];                 // his node_component fields
+
+  // Node types from his scratchpad. context = which tool the type belongs to (his "filterable by context").
+  const BUILTIN_TYPES = [
+    { id: 'goal', name: 'Goal', context: 'Design tool', components: [{ label: 'Name', kind: 'text' }, { label: 'Notes', kind: 'text' }] },
+    { id: 'solution', name: 'Solution', context: 'Design tool', components: [{ label: 'Name', kind: 'text' }, { label: 'Notes', kind: 'text' }] },
+    { id: 'plan-goal', name: 'Planner goal', context: 'Planner', components: [{ label: 'Name', kind: 'text' }, { label: 'Time to complete (hours)', kind: 'float' }] },
+    { id: 'neuron', name: 'Neuron', context: 'Neural network', components: [{ label: 'Value', kind: 'float' }] },
+    { id: 'comment', name: 'Comment', context: 'Any', components: [{ label: 'Title', kind: 'text' }, { label: 'Content', kind: 'text' }] }
+  ];
+  const LINK_TYPES = {                                        // connections can also have components (his note)
+    'Design tool': [{ label: 'Label', kind: 'text' }],
+    'Planner': [{ label: 'Label', kind: 'text' }],
+    'Neural network': [{ label: 'Weight', kind: 'float' }],
+    'Any': [{ label: 'Label', kind: 'text' }]
+  };
+
+  const blank = kind => (kind === 'text' ? '' : 0);
+  function coerce(kind, v) {
+    if (kind === 'text') return String(v ?? '');
+    if (kind === 'integer') { const n = Math.trunc(Number(v)); return Number.isFinite(n) ? Math.max(0, Math.min(0xFFFFFFFF, n)) : 0; }  // his uint32_t
+    const f = Number(v); return Number.isFinite(f) ? f : 0;
+  }
+  const component = (label, kind, value) => ({ label: String(label), kind: KINDS.includes(kind) ? kind : 'text', value: coerce(KINDS.includes(kind) ? kind : 'text', value ?? blank(kind)) });
+
+  function create() { return { nodes: [], links: [], types: BUILTIN_TYPES.map(t => ({ ...t, components: t.components.map(c => ({ ...c })) })), next: 1 }; }
+  const typeOf = (g, id) => g.types.find(t => t.id === id);
+  const findNode = (g, id) => g.nodes.find(n => n.id === id);
+
+  function addNode(g, typeId, x = 0, y = 0) {
+    if (!g) return { err: ERR.NO_GRAPH };
+    const t = typeOf(g, typeId); if (!t) return { err: ERR.BAD_INPUT };
+    const n = { id: 'n' + g.next++, type: t.id, x, y, components: t.components.map(c => component(c.label, c.kind)) };
+    g.nodes.push(n); return { err: ERR.NONE, node: n };
+  }
+  function removeNode(g, id) {                                // his To Do: remove_node_from_graph()
+    if (!g) return ERR.NO_GRAPH;
+    const i = g.nodes.findIndex(n => n.id === id); if (i < 0) return ERR.NO_NODE;
+    g.nodes.splice(i, 1);
+    g.links = g.links.filter(l => l.from !== id && l.to !== id);   // no dangling connections
+    return ERR.NONE;
+  }
+  function moveNode(g, id, x, y) { const n = findNode(g, id); if (!n) return ERR.NO_NODE; n.x = x; n.y = y; return ERR.NONE; }
+  function addComponent(g, id, label, kind) {                // his add_new_node_component
+    const n = findNode(g, id); if (!n) return ERR.NO_NODE;
+    n.components.push(component(label, kind)); return ERR.NONE;
+  }
+  function removeComponent(g, id, index) {
+    const n = findNode(g, id); if (!n) return ERR.NO_NODE;
+    if (!(index >= 0 && index < n.components.length)) return ERR.NO_COMPONENT;
+    n.components.splice(index, 1); return ERR.NONE;
+  }
+  function setValue(g, id, index, value) {
+    const n = findNode(g, id) || g.links.find(l => l.id === id); if (!n) return ERR.NO_NODE;
+    const c = n.components[index]; if (!c) return ERR.NO_COMPONENT;
+    c.value = coerce(c.kind, value); return ERR.NONE;
+  }
+  function connect(g, from, to) {                            // his add_connection (commented out), finished
+    if (!g) return { err: ERR.NO_GRAPH };
+    if (!findNode(g, from) || !findNode(g, to)) return { err: ERR.NO_NODE };
+    if (from === to) return { err: ERR.BAD_INPUT };
+    const dup = g.links.find(l => l.from === from && l.to === to); if (dup) return { err: ERR.NONE, link: dup };
+    const ctx = typeOf(g, findNode(g, from).type).context;
+    const l = { id: 'l' + g.next++, from, to, components: (LINK_TYPES[ctx] || LINK_TYPES.Any).map(c => component(c.label, c.kind)) };
+    g.links.push(l); return { err: ERR.NONE, link: l };
+  }
+  function disconnect(g, linkId) { const i = g.links.findIndex(l => l.id === linkId); if (i < 0) return ERR.NO_NODE; g.links.splice(i, 1); return ERR.NONE; }
+
+  // Component designer: a new node type from a name, a context and a list of {label, kind}
+  function defineType(g, name, context, comps) {
+    name = String(name || '').trim(); context = String(context || '').trim() || 'Any';
+    if (!name) return { err: ERR.BAD_INPUT, why: 'A node type needs a name.' };
+    const clean = (comps || []).filter(c => String(c.label || '').trim()).map(c => ({ label: String(c.label).trim(), kind: KINDS.includes(c.kind) ? c.kind : 'text' }));
+    if (!clean.length) return { err: ERR.BAD_INPUT, why: 'Give it at least one component.' };
+    let id = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'type';
+    while (typeOf(g, id)) id += '-2';
+    const t = { id, name, context, components: clean, custom: true };
+    g.types.push(t); return { err: ERR.NONE, type: t };
+  }
+  const contexts = g => [...new Set(g.types.map(t => t.context))];
+  // his "components filterable by context": what's visible when a context is picked ('All' shows everything)
+  function visible(g, ctx) {
+    if (!ctx || ctx === 'All') return { nodes: g.nodes, links: g.links };
+    const ok = new Set(g.nodes.filter(n => { const c = typeOf(g, n.type)?.context; return c === ctx || c === 'Any'; }).map(n => n.id));
+    return { nodes: g.nodes.filter(n => ok.has(n.id)), links: g.links.filter(l => ok.has(l.from) && ok.has(l.to)) };
+  }
+
+  // Save / load (his "node graph loading/saving"). Plain JSON, checked on the way in.
+  const save = g => JSON.stringify({ format: 'hfsts-graph', version: 1, nodes: g.nodes, links: g.links, types: g.types.filter(t => t.custom), next: g.next });
+  function load(text) {
+    let d; try { d = JSON.parse(text); } catch { return { err: ERR.BAD_INPUT, why: 'That isn’t a saved graph (not JSON).' }; }
+    if (!d || d.format !== 'hfsts-graph') return { err: ERR.BAD_INPUT, why: 'That isn’t a saved graph from this editor.' };
+    const g = create();
+    for (const t of d.types || []) if (t && t.name && !typeOf(g, t.id)) g.types.push({ id: String(t.id), name: String(t.name), context: String(t.context || 'Any'), components: (t.components || []).map(c => ({ label: String(c.label), kind: KINDS.includes(c.kind) ? c.kind : 'text' })), custom: true });
+    for (const n of d.nodes || []) {
+      if (!n || !typeOf(g, n.type)) continue;
+      g.nodes.push({ id: String(n.id), type: n.type, x: Number(n.x) || 0, y: Number(n.y) || 0, components: (n.components || []).map(c => component(c.label, c.kind, c.value)) });
+    }
+    const ids = new Set(g.nodes.map(n => n.id));
+    for (const l of d.links || []) if (l && ids.has(l.from) && ids.has(l.to) && l.from !== l.to)
+      g.links.push({ id: String(l.id), from: l.from, to: l.to, components: (l.components || []).map(c => component(c.label, c.kind, c.value)) });
+    const nums = [...g.nodes, ...g.links].map(x => parseInt(String(x.id).slice(1), 10)).filter(Number.isFinite);
+    g.next = Math.max(Number(d.next) || 1, ...nums.map(n => n + 1), 1);
+    return { err: ERR.NONE, graph: g };
+  }
+
+  return { ERR, KINDS, BUILTIN_TYPES, create, typeOf, findNode, addNode, removeNode, moveNode, addComponent, removeComponent,
+    setValue, connect, disconnect, defineType, contexts, visible, save, load, coerce };
+})();
+if (typeof module !== 'undefined') module.exports = GRAPH;
+
+</script>
+<script>
+const $ = id => document.getElementById(id), E = GRAPH.ERR;
+const KEY = "hfsts-node-planner";
+let g, view = { x: 40, y: 30, z: 1 }, filter = "All", linking = null, selLink = null, selNode = null;
+
+function store() { try { localStorage.setItem(KEY, GRAPH.save(g)); } catch (e) {} }
+function example() {
+  const h = GRAPH.create();
+  const steps = [["Build a graph in code", 2], ["Save and load it", 3], ["Draw it", 4], ["Pan around", 1], ["Add and remove boxes", 2], ["Add and remove connections", 2], ["Tool for new kinds of box", 4]];
+  let prev = null;
+  steps.forEach(([name, hrs], i) => {
+    const n = GRAPH.addNode(h, "plan-goal", (i % 4) * 300, Math.floor(i / 4) * 250).node;
+    GRAPH.setValue(h, n.id, 0, name); GRAPH.setValue(h, n.id, 1, hrs);
+    if (prev) { const l = GRAPH.connect(h, prev.id, n.id).link; GRAPH.setValue(h, l.id, 0, "then"); }
+    prev = n;
+  });
+  const c = GRAPH.addNode(h, "comment", 900, 250).node;
+  GRAPH.setValue(h, c.id, 0, "From his notes"); GRAPH.setValue(h, c.id, 1, "Development stages, in his order");
+  return h;
+}
+function boot() {
+  let saved = null; try { saved = localStorage.getItem(KEY); } catch (e) {}
+  const r = saved ? GRAPH.load(saved) : null;
+  g = r && r.err === E.NONE ? r.graph : example();
+}
+
+// ---------- drawing
+const world = $("world"), board = $("board"), wires = $("wires");
+function applyView() { world.style.transform = `translate(${view.x}px,${view.y}px) scale(${view.z})`; }
+function compText(c) { return c.kind === "text" ? (c.value || "") : String(c.value); }
+function fillSelects() {
+  const ctxs = ["All", ...GRAPH.contexts(g)];
+  $("ctx").innerHTML = ctxs.map(c => `<option${c === filter ? " selected" : ""}>${c}</option>`).join("");
+  $("ntype").innerHTML = g.types.map(t => `<option value="${t.id}">${t.name} (${t.context})</option>`).join("");
+  $("ctxlist").innerHTML = GRAPH.contexts(g).map(c => `<option value="${c}">`).join("");
+}
+function esc(s) { return String(s).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch])); }
+function render() {
+  world.querySelectorAll(".node,.chip").forEach(e => e.remove());
+  const vis = GRAPH.visible(g, filter);
+  for (const n of vis.nodes) {
+    const t = GRAPH.typeOf(g, n.type), el = document.createElement("div");
+    el.className = "node" + (n.id === selNode ? " sel" : ""); el.dataset.id = n.id;
+    el.style.left = n.x + "px"; el.style.top = n.y + "px";
+    el.innerHTML = `<div class="nhead"><span class="t">${esc(t.name)}</span><button type="button" data-act="del" aria-label="Delete this ${esc(t.name)} box">×</button></div>
+      <div class="nbody">${n.components.map((c, i) => `<label class="field"><span>${esc(c.label)}</span><input data-i="${i}" ${c.kind === "text" ? 'type="text"' : `type="number" step="${c.kind === "integer" ? 1 : "any"}" inputmode="decimal"`} value="${esc(compText(c))}"></label>`).join("")}
+      <div class="addf"><input placeholder="Field" aria-label="New field name"><select aria-label="New field kind"><option value="text">text</option><option value="integer">whole</option><option value="float">decimal</option></select><button type="button" data-act="addf">Add</button></div></div>
+      <button type="button" class="port${linking === n.id ? " on" : ""}" data-act="port" aria-label="Connect from this box"></button>`;
+    world.appendChild(el);
+  }
+  drawWires(vis);
+  applyView();
+}
+function nodeBox(id) { const el = world.querySelector(`.node[data-id="${id}"]`); return el ? { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight } : null; }
+function drawWires(vis = GRAPH.visible(g, filter)) {
+  world.querySelectorAll(".chip").forEach(e => e.remove());
+  let paths = `<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--blue);stroke:none"/></marker></defs>`;
+  for (const l of vis.links) {
+    const a = nodeBox(l.from), b = nodeBox(l.to); if (!a || !b) continue;
+    const x1 = a.x + a.w + 11, y1 = a.y + a.h / 2, x2 = b.x - 2, y2 = b.y + b.h / 2, dx = Math.max(40, Math.abs(x2 - x1) / 2);
+    const back = x2 < x1 + 20, my = (y1 + y2) / 2;      // wires running backward bend through the gap between rows
+    paths += back
+      ? `<path d="M${x1},${y1} C${x1 + 50},${y1} ${x1 + 50},${my} ${(x1 + x2) / 2},${my} S${x2 - 50},${y2} ${x2},${y2}" marker-end="url(#arr)"/>`
+      : `<path d="M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}" marker-end="url(#arr)"/>`;
+    const chip = document.createElement("button");
+    chip.type = "button"; chip.className = "chip" + (l.id === selLink ? " sel" : ""); chip.dataset.link = l.id;
+    const c0 = l.components[0]; chip.textContent = c0 ? (compText(c0) || c0.label) : "link";
+    chip.setAttribute("aria-label", "Edit connection");
+    chip.style.left = (x1 + x2) / 2 + "px"; chip.style.top = (y1 + y2) / 2 + "px";
+    world.appendChild(chip);
+  }
+  wires.innerHTML = paths;
+}
+function inspect() {
+  const box = $("inspect"), l = g.links.find(x => x.id === selLink);
+  if (!l) { box.className = "inspect"; box.innerHTML = ""; return; }
+  const from = GRAPH.findNode(g, l.from), to = GRAPH.findNode(g, l.to), name = n => esc((n.components[0] && n.components[0].kind === "text" && n.components[0].value) || GRAPH.typeOf(g, n.type).name);
+  box.className = "inspect on";
+  box.innerHTML = `<div class="row"><strong style="font-family:var(--mono);font-weight:400">${name(from)} → ${name(to)}</strong>
+    ${l.components.map((c, i) => `<label class="field"><span>${esc(c.label)}</span><input data-li="${i}" ${c.kind === "text" ? 'type="text"' : 'type="number" step="any"'} value="${esc(compText(c))}"></label>`).join("")}
+    <button type="button" id="dellink">Delete connection</button><button type="button" id="closelink">Done</button></div>`;
+  box.querySelectorAll("input[data-li]").forEach(inp => inp.addEventListener("input", () => { GRAPH.setValue(g, l.id, +inp.dataset.li, inp.value); drawWires(); store(); }));
+  $("dellink").onclick = () => { GRAPH.disconnect(g, l.id); selLink = null; inspect(); drawWires(); store(); };
+  $("closelink").onclick = () => { selLink = null; inspect(); drawWires(); };
+}
+function hint(text, live) { $("hint").textContent = text; $("hint").className = "hint" + (live ? " live" : ""); }
+
+// ---------- interaction
+world.addEventListener("input", e => {
+  const inp = e.target, el = inp.closest(".node"); if (!el || inp.dataset.i === undefined) return;
+  GRAPH.setValue(g, el.dataset.id, +inp.dataset.i, inp.value); drawWires(); store();
+});
+world.addEventListener("click", e => {
+  const chip = e.target.closest(".chip");
+  if (chip) { selLink = chip.dataset.link; inspect(); drawWires(); return; }
+  const el = e.target.closest(".node"); if (!el) return;
+  const id = el.dataset.id, act = e.target.closest("[data-act]")?.dataset.act;
+  if (act === "del") { GRAPH.removeNode(g, id); if (linking === id) linking = null; selNode = null; render(); inspect(); store(); return; }
+  if (act === "addf") { const row = e.target.closest(".addf"), name = row.querySelector("input").value.trim(); if (!name) { row.querySelector("input").focus(); return; } GRAPH.addComponent(g, id, name, row.querySelector("select").value); render(); store(); return; }
+  if (act === "port") { linking = linking === id ? null : id; hint(linking ? "Now tap the box to connect to. Tap the circle again to cancel." : "Tap a circle to start a connection.", !!linking); render(); return; }
+  if (linking && linking !== id && !e.target.closest("input,select,button")) {
+    const r = GRAPH.connect(g, linking, id); linking = null; hint("Connected. Tap its label to edit it.", false);
+    if (r.link) selLink = r.link.id; render(); inspect(); store();
+  }
+});
+// drag boxes by the top bar; pan by dragging the board
+let drag = null;
+board.addEventListener("pointerdown", e => {
+  const head = e.target.closest(".nhead"), el = e.target.closest(".node");
+  if (head && !e.target.closest("button")) {
+    const n = GRAPH.findNode(g, el.dataset.id); selNode = n.id;
+    drag = { kind: "node", n, el, sx: e.clientX, sy: e.clientY, ox: n.x, oy: n.y };
+    world.querySelectorAll(".node.sel").forEach(x => x.classList.remove("sel")); el.classList.add("sel");
+  } else if (!el && !e.target.closest(".chip")) {
+    drag = { kind: "pan", sx: e.clientX, sy: e.clientY, ox: view.x, oy: view.y }; board.classList.add("panning");
+  } else return;
+  drag.pid = e.pointerId; drag.started = false;
+});
+board.addEventListener("pointermove", e => {
+  if (!drag) return;
+  if (!drag.started) {                                 // only take over once it really moves, so taps still work
+    if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 5) return;
+    drag.started = true; try { board.setPointerCapture(drag.pid); } catch (err) {}
+  }
+  if (drag.kind === "node") {
+    drag.n.x = Math.round(drag.ox + (e.clientX - drag.sx) / view.z); drag.n.y = Math.round(drag.oy + (e.clientY - drag.sy) / view.z);
+    drag.el.style.left = drag.n.x + "px"; drag.el.style.top = drag.n.y + "px"; drawWires();
+  } else { view.x = drag.ox + e.clientX - drag.sx; view.y = drag.oy + e.clientY - drag.sy; applyView(); }
+});
+board.addEventListener("pointerup", () => { if (drag && drag.kind === "node") store(); drag = null; board.classList.remove("panning"); });
+board.addEventListener("wheel", e => { e.preventDefault(); zoomAt(e.deltaY < 0 ? 1.1 : 1 / 1.1, e.offsetX, e.offsetY); }, { passive: false });
+function zoomAt(f, cx, cy) {
+  const z = Math.max(0.35, Math.min(1.8, view.z * f)); f = z / view.z;
+  view.x = cx - (cx - view.x) * f; view.y = cy - (cy - view.y) * f; view.z = z; applyView();
+}
+$("zin").onclick = () => zoomAt(1.15, board.clientWidth / 2, board.clientHeight / 2);
+$("zout").onclick = () => zoomAt(1 / 1.15, board.clientWidth / 2, board.clientHeight / 2);
+function fit() {
+  const vis = GRAPH.visible(g, filter); if (!vis.nodes.length) { view = { x: 40, y: 30, z: 1 }; applyView(); return; }
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const n of vis.nodes) { const b = nodeBox(n.id) || { x: n.x, y: n.y, w: 230, h: 150 }; x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y); x1 = Math.max(x1, b.x + b.w + 20); y1 = Math.max(y1, b.y + b.h); }
+  const W = board.clientWidth - 40, H = board.clientHeight - 40, z = Math.max(0.35, Math.min(1.2, W / (x1 - x0), H / (y1 - y0)));
+  view = { z, x: 20 - x0 * z + (W - (x1 - x0) * z) / 2, y: 20 - y0 * z + (H - (y1 - y0) * z) / 2 }; applyView();
+}
+$("fit").onclick = fit;
+$("ctx").onchange = e => { filter = e.target.value; render(); fit(); };
+$("add").onclick = () => {
+  const cx = (board.clientWidth / 2 - view.x) / view.z - 115, cy = (board.clientHeight / 2 - view.y) / view.z - 60;
+  let px = Math.round(cx), py = Math.round(cy);
+  const clash = (x, y) => g.nodes.some(n => { const b = nodeBox(n.id) || { x: n.x, y: n.y, w: 230, h: 150 }; return x < b.x + b.w + 30 && x + 230 > b.x - 30 && y < b.y + b.h + 20 && y + 150 > b.y - 20; });
+  for (let k = 0; k < 60 && clash(px, py); k++) { px = Math.round(cx) + (k % 6) * 270; py = Math.round(cy) + Math.floor(k / 6) * 190; }
+  const r = GRAPH.addNode(g, $("ntype").value, px, py);
+  if (r.node) { selNode = r.node.id; const t = GRAPH.typeOf(g, r.node.type); if (filter !== "All" && t.context !== filter && t.context !== "Any") { filter = "All"; fillSelects(); } render(); store(); }
+};
+document.addEventListener("keydown", e => { if (e.key === "Escape" && linking) { linking = null; hint("Tap a circle to start a connection.", false); render(); } });
+
+// ---------- component designer
+function designRow(label = "", kind = "text") {
+  const row = document.createElement("div"); row.className = "drow";
+  row.innerHTML = `<input placeholder="Field, like Hours" aria-label="Field name" value="${esc(label)}"><select aria-label="Field kind"><option value="text">text</option><option value="integer">whole number</option><option value="float">decimal</option></select><button type="button" aria-label="Remove field">×</button>`;
+  row.querySelector("select").value = kind; row.querySelector("button").onclick = () => row.remove();
+  $("dcomps").appendChild(row);
+}
+designRow("Name"); designRow("", "float");
+$("drow").onclick = () => designRow();
+$("dmake").onclick = () => {
+  const comps = [...$("dcomps").querySelectorAll(".drow")].map(r => ({ label: r.querySelector("input").value, kind: r.querySelector("select").value }));
+  const r = GRAPH.defineType(g, $("dname").value, $("dctx").value, comps);
+  if (r.err !== E.NONE) { $("dmsg").className = "msg bad"; $("dmsg").textContent = r.why; return; }
+  fillSelects(); $("ntype").value = r.type.id; store();
+  $("dmsg").className = "msg"; $("dmsg").textContent = `Created “${r.type.name}”. Pick it under Add and press Add box.`;
+  $("dname").value = "";
+};
+
+// ---------- save / load
+$("copy").onclick = async () => {
+  const text = GRAPH.save(g); $("io").value = text;
+  try { await navigator.clipboard.writeText(text); $("iomsg").className = "msg"; $("iomsg").textContent = "Copied. Paste it anywhere to keep it."; }
+  catch (e) { $("io").select(); $("iomsg").className = "msg"; $("iomsg").textContent = "The board is in the box above. Select it and copy."; }
+};
+$("loadbtn").onclick = () => {
+  const r = GRAPH.load($("io").value.trim());
+  if (r.err !== E.NONE) { $("iomsg").className = "msg bad"; $("iomsg").textContent = r.why; return; }
+  g = r.graph; filter = "All"; selLink = null; linking = null; fillSelects(); render(); inspect(); fit(); store();
+  $("iomsg").className = "msg"; $("iomsg").textContent = `Opened: ${g.nodes.length} boxes, ${g.links.length} connections.`;
+};
+$("example").onclick = () => { g = example(); filter = "All"; selLink = null; linking = null; fillSelects(); render(); inspect(); fit(); store(); $("iomsg").className = "msg"; $("iomsg").textContent = "Loaded his development plan."; };
+$("clear").onclick = () => { g = GRAPH.create(); filter = "All"; selLink = null; linking = null; fillSelects(); render(); inspect(); store(); $("iomsg").className = "msg"; $("iomsg").textContent = "Board cleared. Add a box to start."; };
+
+boot(); fillSelects(); render(); requestAnimationFrame(fit);
+new ResizeObserver(() => drawWires()).observe(board);
+</script>
+</body>
+</html>
