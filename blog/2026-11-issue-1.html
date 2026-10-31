@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The DailyHobbyist Monthly: Issue 1 | DailyHobbyist</title>
+<meta name="description" content="The catch-up issue: why this exists, two verses on love, a friend who built for the love of it, King Baldwin IV, and every tool and app in one place.">
+<link rel="canonical" href="https://dailyhobbyist.com/blog/2026-11-issue-1.html">
+<meta property="og:title" content="The DailyHobbyist Monthly: Issue 1 | DailyHobbyist">
+<meta property="og:description" content="The catch-up issue: why this exists, two verses on love, a friend who built for the love of it, King Baldwin IV, and every tool and app in one place.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://dailyhobbyist.com/blog/2026-11-issue-1.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:ital,wght@0,400;0,500;0,700;0,800;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="alternate" type="application/rss+xml" title="DailyHobbyist" href="/feed.xml">
+<style>
+  /* DailyHobbyist blog — same e-ink system as the home page: pure monochrome, gold for faith, no fades. */
+  :root { --paper:#0c0a07; --ink:#e6d8bb; --gray:#a8967a; --faint:#16120c; --gold:#e3b23c;
+          --mono:"IBM Plex Mono", monospace; --sans:ui-rounded,"SF Pro Rounded","Nunito",system-ui,-apple-system,"Segoe UI",sans-serif, -apple-system, sans-serif; }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:var(--sans); background:var(--paper); color:var(--ink); line-height:1.6; -webkit-font-smoothing:antialiased; }
+  a { color:var(--ink); }
+  a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible { outline:2px solid var(--ink); outline-offset:3px; }
+  .wrap { max-width:960px; margin:0 auto; padding:0 24px; }
+  header { padding:28px 0; }
+  header .wrap { display:flex; justify-content:space-between; align-items:baseline; gap:16px; flex-wrap:wrap; }
+  .wordmark { font-family:var(--mono); font-weight:500; font-size:14px; letter-spacing:.18em; text-transform:uppercase; text-decoration:none; }
+  .crumbs { font-family:var(--mono); font-size:13px; display:flex; gap:18px; }
+  .crumbs a { text-decoration:none; color:var(--gray); }
+  .crumbs a:hover, .crumbs a[aria-current] { color:var(--ink); }
+
+  /* ---------- post ---------- */
+  .post-head { border-top:3px solid var(--ink); padding:48px 0 36px; }
+  .post-meta { font-family:var(--mono); font-size:13px; color:var(--gray); margin-bottom:14px; }
+  .post-head h1 { font-size:clamp(32px,5vw,52px); font-weight:800; line-height:1.08; letter-spacing:-.02em; max-width:18ch; }
+  .post-head .dek { font-size:19px; color:var(--gray); max-width:52ch; margin-top:18px; }
+  article { max-width:680px; padding-bottom:24px; }
+  article h2 { font-size:26px; font-weight:800; letter-spacing:-.01em; margin:56px 0 14px; padding-top:28px; border-top:3px solid var(--ink); }
+  article h3 { font-size:20px; font-weight:700; margin:36px 0 10px; }
+  article p { font-size:18px; margin-bottom:18px; }
+  article ul { margin:0 0 22px 0; list-style:none; }
+  article li { font-size:17px; padding:10px 0 10px 18px; border-left:2px solid var(--faint); margin-bottom:6px; }
+  article li:hover { border-left-color:var(--ink); }
+  article strong { font-weight:700; }
+  article blockquote { border:2px solid var(--gold); padding:22px 24px; margin:0 0 18px; }
+  article blockquote p { font-size:19px; font-style:italic; margin:0; }
+  article blockquote cite { display:block; font-style:normal; font-family:var(--mono); font-size:13px; color:var(--gold); margin-top:12px; }
+  .scripture-note { font-family:var(--mono); font-size:12px; color:var(--gray); margin-top:40px; max-width:680px; }
+
+  /* ---------- blog index ---------- */
+  .index-head { border-top:3px solid var(--ink); padding:48px 0 28px; }
+  .index-head h1 { font-size:clamp(34px,5.5vw,56px); font-weight:800; letter-spacing:-.02em; line-height:1.08; }
+  .index-head p { font-size:18px; max-width:52ch; margin-top:14px; }
+  .index-head .dim { color:var(--gray); }
+  .postlist { list-style:none; margin-bottom:40px; }
+  .postlist li { display:grid; grid-template-columns:150px 1fr; gap:20px; padding:22px 10px; border-top:1px solid var(--faint); }
+  .postlist li:hover { background:var(--faint); }
+  .postlist .when { font-family:var(--mono); font-size:13px; color:var(--gray); }
+  .postlist .kind { display:block; font-family:var(--mono); font-size:12px; color:var(--gold); margin-top:2px; }
+  .postlist a { font-weight:800; font-size:22px; text-decoration:none; line-height:1.2; }
+  .postlist a:hover { text-decoration:underline; }
+  .postlist p { font-size:16px; color:var(--gray); margin-top:6px; max-width:58ch; }
+  .archive-note { font-size:16px; color:var(--gray); margin:8px 0 40px; }
+
+  /* ---------- boxes: signup + write me ---------- */
+  .boxes { display:grid; grid-template-columns:1fr 1fr; gap:24px; margin:48px 0 64px; align-items:start; }
+  .box { border:2px solid var(--ink); padding:24px; }
+  .box h2 { font-size:21px; font-weight:800; margin-bottom:6px; }
+  .box .sub { font-size:15px; color:var(--gray); margin-bottom:16px; }
+  .box label { display:block; font-family:var(--mono); font-size:12px; color:var(--gray); margin:0 0 6px; }
+  .box input[type=text], .box input[type=email], .box textarea {
+    width:100%; background:var(--paper); color:var(--ink); border:1.5px solid var(--gray);
+    font:inherit; font-size:16px; padding:10px 12px; margin-bottom:14px; border-radius:12px; }
+  .box input:focus, .box textarea:focus { border-color:var(--ink); outline:none; }
+  .box textarea { min-height:110px; resize:vertical; }
+  .box button { font-family:var(--mono); font-size:14px; background:var(--paper); color:var(--ink);
+    border:1.5px solid var(--ink); padding:10px 18px; cursor:pointer; }
+  .box button:hover { background:var(--ink); color:var(--paper); }
+  .box .hp { position:absolute; left:-9999px; width:1px; height:1px; overflow:hidden; }
+  .box .status { font-family:var(--mono); font-size:13px; margin-top:12px; min-height:1em; }
+  .box .alt { font-family:var(--mono); font-size:12px; color:var(--gray); margin-top:14px; }
+  .box .alt a { color:var(--gray); }
+  .box .alt a:hover { color:var(--ink); }
+
+  footer { border-top:3px solid var(--ink); padding:36px 0 56px; }
+  footer .wrap { display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap; font-family:var(--mono); font-size:13px; }
+  footer a { text-decoration:none; }
+  footer a:hover { background:var(--ink); color:var(--paper); }
+
+  @media (max-width:720px) {
+    .boxes { grid-template-columns:1fr; }
+    .postlist li { grid-template-columns:1fr; gap:6px; }
+    article p, article li { font-size:17px; }
+  }
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style id="mydaily-look">
+/* mydaily.computer look: warm black, cream text, gold links, rounded font and corners. Layout unchanged. */
+:root{ --md-gold:#e3b23c; --md-line:#4a3b24; --md-bg:#0c0a07; --md-panel:#16120c; }
+body{ font-family:ui-rounded,"SF Pro Rounded","Nunito",system-ui,-apple-system,"Segoe UI",sans-serif; }
+a{ color:var(--md-gold); }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible{ outline-color:var(--md-gold); }
+button, input, select, textarea{ border-radius:10px; }
+input[type=range]{ border-radius:999px; accent-color:var(--md-gold); }
+input[type=checkbox], input[type=radio]{ accent-color:var(--md-gold); }
+/* dividers: bronze instead of stark white */
+section, footer, .post-head, .index-head, article h2{ border-top-color:var(--md-line) !important; }
+/* rounded boxes */
+.channel, .product, .else-box, .box, .tile, .channel-video, article blockquote, .reqform, .donate, .panel, .card, .controls, .stage, .preview, .result, .results, .summary{ border-radius:16px; }
+.product, .channel-video, .tile{ overflow:hidden; }
+.dropzone, .drop, #drop, .dz{ border-radius:16px; }
+.projects li, .tools li, .songs li, .latest li, .postlist li{ border-radius:12px; }
+/* pill buttons */
+.coffee, .badge, .product-buy, .dbtn, .box button, .reqform button{ border-radius:999px; }
+.coffee:hover, a.badge:hover, .product-buy:hover, .dbtn:hover, .box button:hover, .reqform button:hover, footer a:hover{
+  background:var(--md-gold) !important; color:var(--md-bg) !important; border-color:var(--md-gold) !important; }
+/* black-backed images sit on the warm black instead of showing a box */
+.hero-logo, .projects li.shot-row img{ mix-blend-mode:lighten; }
+.projects li.shot-row img{ border-radius:16px; border-color:var(--md-line); }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a class="wordmark" href="../index.html">DailyHobbyist</a>
+    <nav class="crumbs" aria-label="Site">
+      <a href="../index.html">Home</a>
+      <a href="index.html">Blog</a>
+      <a href="../feed.xml">RSS</a>
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+  <div class="post-head">
+    <p class="post-meta">Newsletter, November 2026</p>
+    <h1>The DailyHobbyist Monthly: Issue 1</h1>
+    <p class="dek">The catch-up issue: what exists and where to find it.</p>
+  </div>
+  <article>
+<h2>Why this exists</h2>
+<p>I've been building things since I was a kid. In 2018 I started DailyHobbyist, when I realized I was doing all sorts of creative things and wanted to learn more. It began as a blog where I tried a new hobby and wrote about it: butcher-block shelves, a backyard catio, biking to work for a month. I ran a YouTube channel for a while too. Over the last few months it has turned into a lot more: phone apps, browser tools, songs, 3D prints, furniture, and something I call the Computer. It isn't a machine I built. It's a system: one dashboard plus a team of AI helpers that keeps track of everything I'm working on and helps me run my day. More on that below.</p>
+<p>The goal under all of it is simple: <strong>love God, love your neighbor, grow as a person, and be a little better than you were the day before.</strong> Everything here is built for the joy of building it. If one of these things helps you, that's the whole point.</p>
+<p>This first issue is a catch-up: what exists and where to find it. After this, the newsletter comes out once a month.</p>
+<h2>Worth 10 minutes of your life</h2>
+<p>If you only click one thing in this issue, make it this one: <strong><a href="https://www.youtube.com/watch?v=AoBZaHfzLt8">The Most Important Skill a Man Can Develop</a></strong> (8:17). It's about becoming a better, stronger person, and that's worth eight minutes of anyone's time.</p>
+<h2>Verses of the month</h2>
+<p>For the first issue, two passages about the thing underneath all of this: love.</p>
+<blockquote>
+<p>He who does not love does not know God, for God is love.
+<cite>1 John 4:8 (NKJV)</cite></p>
+</blockquote>
+<blockquote>
+<p>Love suffers long and is kind; love does not envy; love does not parade itself, is not puffed up; does not behave rudely, does not seek its own, is not provoked, thinks no evil; does not rejoice in iniquity, but rejoices in the truth; bears all things, believes all things, hopes all things, endures all things.
+<cite>1 Corinthians 13:4–7 (NKJV)</cite></p>
+</blockquote>
+<h2>Things that are shaping my thinking</h2>
+<h3>A friend who built for the love of it</h3>
+<p>One of the biggest things shaping my thinking right now is losing my friend, who went by <strong>cptclvtch</strong> (<a href="https://github.com/cptclvtch">github.com/cptclvtch</a>). Going through the things he built, I keep noticing why he built them: for the love of it. He wrote his own programming language and his own physics engine. He was working on a video game as a passion project, a love letter to video games. It was his version of a thesis, the kind of work someone makes to show everything they love and know about a field.</p>
+<p>He also shaped the world around him to fit, which is something I do too, and it's a big part of why we connected. He once bought an axe and decided the handle wasn't long enough, so he cut a longer one and had it welded on. When it was done, you couldn't tell it had ever been anything else. The detail work was that good. He did that with a lot of things. In his studio apartment there was a mini fridge that wasn't his, so he made wooden panels that hooked onto it, with no screws and no glue, just to make it look classic and feel better to live with. Some people would call that a waste of time. For him, it added real value to his life.</p>
+<p>He built his own things from the ground up, to understand a problem all the way through and see it from a new angle. That's the kind of builder I want to be.</p>
+<p>Some of his work now lives on the site in the <strong>Everything Else</strong> section, so it can keep being used and enjoyed:</p>
+<ul>
+<li><strong><a href="../glossa-mechani.html">Glossa Mechani</a></strong>, his programming language, where a program can rewrite itself while it runs. It now runs in your browser.</li>
+<li><strong><a href="../goal-planner.html">Goal planner</a></strong>: works out a character's steps on its own.</li>
+<li><strong><a href="../collision-lab.html">Collision lab</a></strong>, built on his physics engine.</li>
+<li><strong><a href="../node-planner.html">Node planner</a></strong>, for mapping ideas as boxes and arrows.</li>
+</ul>
+<p>His code isn't just sitting on a shelf. We've started using pieces of it in our own projects, building on what he made as a way to honor him. It feels right that the things he built for the love of it keep getting used.</p>
+<h3>King Baldwin IV (1161–1185)</h3>
+<p>Someone else I've been influenced by recently is <strong>King Baldwin IV of Jerusalem</strong>, the leper king. He was crowned in 1174, at 13, while already sick with leprosy. In 1177, at 16, he led a much smaller army against Saladin at the Battle of Montgisard and won. The True Cross was carried with his army, and later accounts say he got down from his horse and knelt before it to pray before the charge.</p>
+<p>What strikes me most is his faith. By every human measure the odds were against him: a sick boy king, a failing body, enemies on every side. He put his complete trust in the Lord anyway. As the disease took his hands, his feet and his sight, he still went out with his army. In 1183, blind and unable to ride, he had himself carried on a litter at the head of his army to rescue the besieged castle of Kerak, and Saladin pulled back.</p>
+<p>No battle ever killed him. It was the disease that finally took him, in 1185, at 23. Saladin never took Jerusalem while Baldwin was alive. The city fell two years after his death, in 1187. A sick, dying king held back the Muslim wave under Saladin, one of the greatest generals of his age, until his last breath.</p>
+<p>It reminds me that the strength is the Lord's, not ours: "My strength is made perfect in weakness" (2 Corinthians 12:9). When I heard his story, I was amazed and inspired, and I want to learn more about him.</p>
+<h2>From the workbench</h2>
+<ul>
+<li><strong>Bookshelf (September).</strong> I turned an old bar into a built-in bookshelf: pine butcher-block-style uprights, four bays, hidden cabinets in the base, and lights at the top of each bay.</li>
+<li><strong>Fish tank stand (September).</strong> A cabinet stand with removable decorative panels, built toward a homeschool project for the end of the year.</li>
+<li><strong>3D-printed flower press.</strong> It's a simple press for drying flowers, printed in PLA.</li>
+<li><strong>3D-printed learning tools.</strong> I've found a great use for the printer in homeschool, starting with an abacus for learning math. More to come, and maybe free print files.</li>
+</ul>
+<h2>Free tools I built</h2>
+<p>I built each of these to solve a problem I ran into myself, and they're free for anyone. They all run right in your browser. There's nothing to install and no sign-up.</p>
+<ul>
+<li><strong><a href="../image-to-svg.html">Image to SVG</a></strong>: trace any picture into a clean, scalable vector.</li>
+<li><strong><a href="../nameplate.html">Nameplate Generator</a></strong>: design a nameplate with inlaid text and export a 3D-printable STL.</li>
+<li><strong><a href="../cutlist.html">Cut List Optimizer</a></strong>: cut boards to length with the least waste.</li>
+<li><strong><a href="../sheetcut.html">Sheet Cut Optimizer</a></strong>: lay out parts on 4×8 sheets for the fewest sheets.</li>
+</ul>
+<h2>Light Phone 3 apps I built</h2>
+<p>I built these apps natively for the Light Phone 3. They're simple and focused, black and white, with no distractions. Each one is free, with a downloadable APK and open source code.</p>
+<ul>
+<li><strong>Lists</strong> (v2.2): nested lists for everything. <a href="https://github.com/cmg-ops/LP3-Lists/releases">Download APK</a> · <a href="https://github.com/cmg-ops/LP3-Lists">Source code</a></li>
+<li><strong>Bible</strong> (v2.0): Scripture on a screen made for reading. <a href="https://github.com/cmg-ops/LP3-Bible/releases">Download APK</a> · <a href="https://github.com/cmg-ops/LP3-Bible">Source code</a></li>
+<li><strong>Stopwatch</strong>: it starts, it stops. <a href="https://github.com/cmg-ops/LP3-StopWatch/releases">Download APK</a> · <a href="https://github.com/cmg-ops/LP3-StopWatch">Source code</a></li>
+<li>Coming: Checkbook, Alarm Clock, and more in the works.</li>
+<li>The apps are also listed in the <a href="https://awesome-light.garado.dev/">awesome-light directory</a>.</li>
+</ul>
+<h2>Music and videos</h2>
+<ul>
+<li><strong>Praise Laid Down</strong>: original Christian songs, including battle rock, worship, and narrative songs straight from Scripture. <a href="https://suno.com/@praiselaiddown">Listen on Suno</a></li>
+<li><strong>YouTube</strong>: <a href="https://www.youtube.com/@DailyHobbyist">DailyHobbyist</a> (trying every hobby, sharing the process) and <a href="https://www.youtube.com/channel/UCwA8ZaH-0sTGJNcBJbpRFKw">Praise Laid Down</a> (worship).</li>
+<li><strong>The old blog</strong>: <a href="https://strangehobbiesblog.wordpress.com/">Daily Hobbyist, 2018–2023</a></li>
+</ul>
+<h2>The Computer</h2>
+<p>The biggest project this year isn't on the site. I call it <strong>the Computer</strong>, like the ship's computer on Star Trek. It isn't a box on my desk. It's a system I put together: one dashboard where everything lives, plus a team of AI helpers that each do one job. I tell it what I'm working on, and it keeps track, checks on things, and has my day laid out for me in the morning. It's a tool, not a friend. Here's how it works:</p>
+<ul>
+<li><strong>The dashboard.</strong> Every project lives on one board as a card with steps, along with a calendar, documents, and a to-do list. Nothing lives in my head or scattered across ten apps. One screen tells me at a glance whether everything is working: each system gets a light, green when it's running and red when something is wrong, with the biggest problem shown first.</li>
+<li><strong>The organization.</strong> The AI helpers are set up like a small company. Each one has one job and someone it answers to, and if a problem is above its job, it goes up the chain instead of guessing. A night crew works while I sleep. One wraps up the day, one double-checks that wrap, one writes a morning brief, and one plans the day. When I sit down in the morning, the brief is waiting, and it opens with: <em>read your Bible and pray.</em></li>
+<li><strong>The reviewer.</strong> Any change to the Computer gets checked by a second AI against the written plan before I approve it. Nothing goes live without my yes.</li>
+<li><strong>The think tank.</strong> When I'm weighing an idea, a video, or a big decision, I hand it to a panel. Each seat looks at it from a different angle: a business owner, a security person, a skeptic, a tradesman, a Bible scholar, and the future me as a father and husband. Then a president sums up what the panel thinks. It doesn't decide for me. It makes sure I've looked at it from every side.</li>
+</ul>
+<p>All of it is built by someone who is very new to coding. AI writes the code, and I decide what gets built and why.</p>
+<h2>Support the hobbies</h2>
+<p>Everything here is free. If something helped you, you can <a href="https://buymeacoffee.com/dailyhobbyist">buy me a coffee</a> or <a href="https://patreon.com/Dailyhobbyist">join on Patreon</a>.</p>
+  </article>
+  <p class="scripture-note">Scripture taken from the New King James Version&reg;. Copyright &copy; 1982 by Thomas Nelson. Used by permission. All rights reserved.</p>
+  <div class="boxes">
+  <div class="box" id="signup">
+    <h2>Get it by email</h2>
+    <p class="sub">One email a month when a new issue goes up. Your address comes only to me, and you can reply "stop" anytime.</p>
+    <form class="w3f" data-ok="You're on the list. The next issue comes to your inbox." action="https://api.web3forms.com/submit" method="POST">
+      <input type="hidden" name="access_key" value="2d5df17a-a41c-437b-bfcd-15564e579d4e">
+      <input type="hidden" name="subject" value="Newsletter signup">
+      <input type="hidden" name="from_name" value="DailyHobbyist Blog">
+      <input type="hidden" name="signed_up_from" value="2026-11-issue-1">
+      <div class="hp"><label>Leave this empty</label><input type="text" name="botcheck" tabindex="-1" autocomplete="off"></div>
+      <label for="su-email-2026-11-issue-1">Email</label>
+      <input type="email" id="su-email-2026-11-issue-1" name="email" autocomplete="email" required>
+      <button type="submit">Sign up</button>
+      <div class="status" role="status"></div>
+    </form>
+    <p class="alt">Rather not give an email? Follow the <a href="../feed.xml">RSS feed</a>.</p>
+  </div>
+  <div class="box" id="write">
+    <h2>Write me</h2>
+    <p class="sub">Questions, ideas, or something this sparked. It comes straight to me.</p>
+    <form class="w3f" data-ok="Thanks, your note was sent." action="https://api.web3forms.com/submit" method="POST">
+      <input type="hidden" name="access_key" value="2d5df17a-a41c-437b-bfcd-15564e579d4e">
+      <input type="hidden" name="subject" value="Blog note: 2026-11-issue-1">
+      <input type="hidden" name="from_name" value="DailyHobbyist Blog">
+      <div class="hp"><label>Leave this empty</label><input type="text" name="botcheck" tabindex="-1" autocomplete="off"></div>
+      <label for="wm-name-2026-11-issue-1">Name (optional)</label>
+      <input type="text" id="wm-name-2026-11-issue-1" name="name" autocomplete="name">
+      <label for="wm-email-2026-11-issue-1">Email (optional, if you'd like a reply)</label>
+      <input type="email" id="wm-email-2026-11-issue-1" name="email" autocomplete="email">
+      <label for="wm-msg-2026-11-issue-1">Your note</label>
+      <textarea id="wm-msg-2026-11-issue-1" name="message" required></textarea>
+      <button type="submit">Send note</button>
+      <div class="status" role="status"></div>
+    </form>
+  </div>
+</div>
+</main>
+<footer>
+  <div class="wrap">
+    <span>DailyHobbyist &middot; est. 2018</span>
+    <a href="https://buymeacoffee.com/dailyhobbyist">buy me a coffee</a>
+    <a href="https://patreon.com/Dailyhobbyist">patreon</a>
+    <a href="https://www.youtube.com/@DailyHobbyist">youtube.com/@DailyHobbyist</a>
+    <a href="https://github.com/cmg-ops">github.com/cmg-ops</a>
+  </div>
+</footer>
+<script>
+document.querySelectorAll('form.w3f').forEach(function(form){
+  form.addEventListener('submit', function(e){
+    e.preventDefault();
+    var status = form.querySelector('.status'), btn = form.querySelector('button');
+    if (form.botcheck && form.botcheck.value) return;
+    btn.disabled = true; status.textContent = 'Sending…';
+    fetch('https://api.web3forms.com/submit', {method:'POST', body:new FormData(form)})
+      .then(function(r){ return r.json(); })
+      .then(function(res){
+        if (res.success) { status.textContent = form.dataset.ok; form.reset(); }
+        else { status.textContent = 'That didn\u2019t go through. Check the email address and try again.'; }
+      })
+      .catch(function(){ status.textContent = 'That didn\u2019t go through. Check your connection and try again.'; })
+      .finally(function(){ btn.disabled = false; });
+  });
+});
+</script>
+</body>
+</html>

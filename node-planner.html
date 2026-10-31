@@ -9,31 +9,31 @@
 <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#eef1ec; --surface:#ffffff; --ink:#132840; --soft:#4a5d73; --line:#c9d3d8;
-  --lime:#8aa020; --lime-bg:#eef5c8; --blue:#2f5f97; --blue-bg:#e3ecf6; --warn:#b4442c; --grid:#e3e8e6;
+  --bg:#000000; --surface:#0b0b0b; --ink:#ffffff; --soft:#bdbdbd; --line:#2e2e2e;
+  --lime:#33ff33; --lime-bg:#0b2a0b; --blue:#33ff33; --blue-bg:#0b2a0b; --warn:#ff7a66; --grid:#161616;
   --mono:"Share Tech Mono", ui-monospace, "Courier New", monospace;
-  --serif:"Literata", Georgia, "Times New Roman", serif;
-  color-scheme: light;
+  --serif:Verdana, Geneva, Tahoma, sans-serif;
+  color-scheme: dark;
   box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
-    --bg:#0b1a2e; --surface:#10233c; --ink:#e6ece4; --soft:#9fb0c2; --line:#2c4868;
-    --lime:#d3e870; --lime-bg:#33421a; --blue:#8fb6e6; --blue-bg:#1a3456; --warn:#f19a7f; --grid:#15294a; color-scheme:dark;
+    --bg:#000000; --surface:#0b0b0b; --ink:#ffffff; --soft:#bdbdbd; --line:#2e2e2e;
+    --lime:#33ff33; --lime-bg:#0b2a0b; --blue:#33ff33; --blue-bg:#0b2a0b; --warn:#ff7a66; --grid:#161616; color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
-  --bg:#0b1a2e; --surface:#10233c; --ink:#e6ece4; --soft:#9fb0c2; --line:#2c4868;
-  --lime:#d3e870; --lime-bg:#33421a; --blue:#8fb6e6; --blue-bg:#1a3456; --warn:#f19a7f; --grid:#15294a; color-scheme:dark;
+  --bg:#000000; --surface:#0b0b0b; --ink:#ffffff; --soft:#bdbdbd; --line:#2e2e2e;
+  --lime:#33ff33; --lime-bg:#0b2a0b; --blue:#33ff33; --blue-bg:#0b2a0b; --warn:#ff7a66; --grid:#161616; color-scheme:dark;
 }
 *,*::before,*::after{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--serif);font-size:18px;line-height:1.6}
 a{color:var(--blue)}
 :focus-visible{outline:3px solid var(--lime);outline-offset:2px}
-header{background:#0d2038;color:#e9efe7}
+header{background:#000000;color:#ffffff}
 .head-in{max-width:1180px;margin:0 auto;padding:40px 24px 30px}
 header h1{font-family:var(--mono);font-weight:400;font-size:clamp(2.2rem,6vw,4rem);line-height:1.05;margin:0 0 10px}
-header p{margin:0;max-width:42em;color:#cfd9d2}
+header p{margin:0;max-width:42em;color:#d9d9d9}
 main{max-width:1180px;margin:0 auto;padding:0 24px}
 section{padding:36px 0 4px}
 h2{font-family:var(--mono);font-weight:400;font-size:1.7rem;margin:0 0 12px}
@@ -86,6 +86,13 @@ textarea{width:100%;min-height:110px;font-family:var(--mono);font-size:.8rem;bac
 .msg{font-family:var(--mono);font-size:.85rem;color:var(--soft);min-height:1.4em;margin:6px 0 0}
 .msg.bad{color:var(--warn)}
 footer{max-width:1180px;margin:48px auto 0;padding:24px;border-top:1px solid var(--line);font-size:.9rem;color:var(--soft)}
+</style>
+<style id="his-colors">
+/* cptclvtch's own colors, from his Glossa Mechani website: black, white, his green #33FF33, Verdana. */
+:root{ color-scheme:dark; }
+button.primary{ background:var(--lime) !important; color:#000 !important; border-color:var(--lime) !important; }
+a{ color:var(--lime); }
+input[type=range], input[type=checkbox], input[type=radio]{ accent-color:var(--lime); }
 </style>
 </head>
 <body>

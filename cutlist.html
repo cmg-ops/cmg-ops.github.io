@@ -16,11 +16,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@300;400;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
   /* --gold should match the accent used elsewhere on the site */
-  :root{ --black:#000; --white:#fff; --grey:#BBBBBB; --line:#333333; --gold:#C9A24B; }
+  :root{ --black:#0c0a07; --white:#e6d8bb; --grey:#a8967a; --line:#33291a; --gold:#e3b23c; }
 
   *{box-sizing:border-box}
   html,body{margin:0;padding:0;background:var(--black);color:var(--white)}
-  body{font-family:'Public Sans',system-ui,-apple-system,sans-serif;font-weight:300;
+  body{font-family:ui-rounded,"SF Pro Rounded","Nunito",system-ui,-apple-system,"Segoe UI",sans-serif,system-ui,-apple-system,sans-serif;font-weight:300;
     -webkit-font-smoothing:antialiased;line-height:1.5}
   .wrap{max-width:1120px;margin:0 auto;padding:0 22px 70px}
 
@@ -58,17 +58,17 @@
     color:var(--grey);margin:0 0 6px}
   input,select,textarea{width:100%;background:var(--black);color:var(--white);
     border:1px solid var(--line);padding:10px 11px;font-size:14px;font-weight:300;
-    font-family:'IBM Plex Mono',ui-monospace,monospace;border-radius:0;min-height:42px}
+    font-family:'IBM Plex Mono',ui-monospace,monospace;border-radius:12px;min-height:42px}
   textarea{font-size:13px;line-height:1.7;resize:vertical}
-  select{font-family:'Public Sans',sans-serif}
+  select{font-family:ui-rounded,"SF Pro Rounded","Nunito",system-ui,-apple-system,"Segoe UI",sans-serif,sans-serif}
   input:focus,select:focus,textarea:focus{outline:none;border-color:var(--white)}
-  input::placeholder,textarea::placeholder{color:#666}
+  input::placeholder,textarea::placeholder{color:#76684f}
 
   .field{margin-bottom:14px}
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
 
-  button{font-family:'Public Sans',sans-serif;cursor:pointer;border-radius:0}
+  button{font-family:ui-rounded,"SF Pro Rounded","Nunito",system-ui,-apple-system,"Segoe UI",sans-serif,sans-serif;cursor:pointer;border-radius:12px}
   .btn{display:inline-block;background:var(--black);color:var(--white);
     border:1px solid var(--grey);padding:12px 20px;font-size:13px;letter-spacing:.08em;
     text-transform:uppercase;text-decoration:none;text-align:center}
@@ -121,7 +121,7 @@
   .shop h3{margin:0 0 10px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:700}
   .shop ul{margin:0;padding:0;list-style:none}
   .shop li{display:flex;justify-content:space-between;gap:16px;padding:6px 0;
-    border-bottom:1px solid #1a1a1a;font-size:14px}
+    border-bottom:1px solid #16120c;font-size:14px}
   .shop li:last-child{border-bottom:none}
   .shop li span:last-child{font-family:'IBM Plex Mono',monospace;color:var(--grey)}
 
@@ -139,9 +139,9 @@
   .seg.piece small{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--white);
     white-space:nowrap;padding:0 3px}
   .seg.kerf{background:var(--gold);border-right:none;min-width:1px;flex:0 0 auto}
-  .seg.trim{background:repeating-linear-gradient(45deg,#222,#222 3px,#000 3px,#000 6px);
+  .seg.trim{background:repeating-linear-gradient(45deg,#1d170f,#1d170f 3px,#0c0a07 3px,#0c0a07 6px);
     border-right:1px solid var(--grey);flex:0 0 auto;min-width:1px}
-  .seg.drop{background:repeating-linear-gradient(45deg,#1e1e1e,#1e1e1e 4px,#000 4px,#000 8px)}
+  .seg.drop{background:repeating-linear-gradient(45deg,#1d170f,#1d170f 4px,#0c0a07 4px,#0c0a07 8px)}
   .seg.drop small{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--grey);white-space:nowrap}
   .cutlist{margin:10px 0 0;font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--grey);
     line-height:1.8}
@@ -152,7 +152,7 @@
   .legend i{display:inline-block;width:22px;height:10px;margin-right:6px;vertical-align:middle;
     border:1px solid var(--grey)}
   .legend i.k{background:var(--gold);border-color:var(--gold)}
-  .legend i.d{background:repeating-linear-gradient(45deg,#1e1e1e,#1e1e1e 4px,#000 4px,#000 8px)}
+  .legend i.d{background:repeating-linear-gradient(45deg,#1d170f,#1d170f 4px,#0c0a07 4px,#0c0a07 8px)}
 
   /* ---------- support / form / footer ---------- */
   .support{margin-top:56px;padding:22px 22px 24px;border:1px solid var(--line)}
@@ -178,18 +178,43 @@
   footer .row2{display:flex;flex-wrap:wrap;gap:6px 22px;margin-bottom:10px}
 
   @media print{
-    body{background:#fff;color:#000}
+    body{background:#e6d8bb;color:#0c0a07}
     .sitebar,.steps,#inputCol,.support,.askbox,footer,.noprint{display:none !important}
     .cols{display:block}
-    .panel,.board,.shop,.stats,.stat{border-color:#999;background:#fff}
-    .stat b,.board .bname,.cutlist b,.shop li{color:#000}
-    .bar{border-color:#000}
-    .seg{border-right-color:#000}
-    .seg.piece small{color:#000}
-    .seg.kerf{background:#000}
-    .seg.drop{background:repeating-linear-gradient(45deg,#ddd,#ddd 4px,#fff 4px,#fff 8px)}
-    header h1{color:#000}
+    .panel,.board,.shop,.stats,.stat{border-color:#a8967a;background:#e6d8bb}
+    .stat b,.board .bname,.cutlist b,.shop li{color:#0c0a07}
+    .bar{border-color:#0c0a07}
+    .seg{border-right-color:#0c0a07}
+    .seg.piece small{color:#0c0a07}
+    .seg.kerf{background:#0c0a07}
+    .seg.drop{background:repeating-linear-gradient(45deg,#e6d8bb,#e6d8bb 4px,#e6d8bb 4px,#e6d8bb 8px)}
+    header h1{color:#0c0a07}
   }
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style id="mydaily-look">
+/* mydaily.computer look: warm black, cream text, gold links, rounded font and corners. Layout unchanged. */
+:root{ --md-gold:#e3b23c; --md-line:#4a3b24; --md-bg:#0c0a07; --md-panel:#16120c; }
+body{ font-family:ui-rounded,"SF Pro Rounded","Nunito",system-ui,-apple-system,"Segoe UI",sans-serif; }
+a{ color:var(--md-gold); }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible{ outline-color:var(--md-gold); }
+button, input, select, textarea{ border-radius:10px; }
+input[type=range]{ border-radius:999px; accent-color:var(--md-gold); }
+input[type=checkbox], input[type=radio]{ accent-color:var(--md-gold); }
+/* dividers: bronze instead of stark white */
+section, footer, .post-head, .index-head, article h2{ border-top-color:var(--md-line) !important; }
+/* rounded boxes */
+.channel, .product, .else-box, .box, .tile, .channel-video, article blockquote, .reqform, .donate, .panel, .card, .controls, .stage, .preview, .result, .results, .summary{ border-radius:16px; }
+.product, .channel-video, .tile{ overflow:hidden; }
+.dropzone, .drop, #drop, .dz{ border-radius:16px; }
+.projects li, .tools li, .songs li, .latest li, .postlist li{ border-radius:12px; }
+/* pill buttons */
+.coffee, .badge, .product-buy, .dbtn, .box button, .reqform button{ border-radius:999px; }
+.coffee:hover, a.badge:hover, .product-buy:hover, .dbtn:hover, .box button:hover, .reqform button:hover, footer a:hover{
+  background:var(--md-gold) !important; color:var(--md-bg) !important; border-color:var(--md-gold) !important; }
+/* black-backed images sit on the warm black instead of showing a box */
+.hero-logo, .projects li.shot-row img{ mix-blend-mode:lighten; }
+.projects li.shot-row img{ border-radius:16px; border-color:var(--md-line); }
 </style>
 </head>
 <body>

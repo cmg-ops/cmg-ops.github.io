@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>DailyHobbyist — apps, music, art & more</title>
 <meta name="description" content="Apps for the Light Phone 3, desktop tools, music, art, and videos — all made by DailyHobbyist.">
+<link rel="alternate" type="application/rss+xml" title="DailyHobbyist" href="/feed.xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -15,12 +16,12 @@
      No transitions on hover: e-ink doesn't fade, it snaps.
      ------------------------------------------------------------------ */
   :root {
-    --paper: #000000;   /* background — now black */
-    --ink: #FFFFFF;      /* primary text/lines — now white */
-    --gray: #8A8A8A;     /* muted secondary text, tuned for a dark background */
-    --faint: #161616;    /* subtle hover fill */
+    --paper: #0c0a07;   /* background — now black */
+    --ink: #e6d8bb;      /* primary text/lines — now white */
+    --gray: #a8967a;     /* muted secondary text, tuned for a dark background */
+    --faint: #16120c;    /* subtle hover fill */
     --mono: "IBM Plex Mono", monospace;
-    --sans: "Public Sans", -apple-system, sans-serif;
+    --sans: ui-rounded,"SF Pro Rounded","Nunito",system-ui,-apple-system,"Segoe UI",sans-serif, -apple-system, sans-serif;
   }
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html { scroll-behavior: smooth; }
@@ -117,7 +118,7 @@
     font-family: var(--mono);
     font-size: 14px;
     letter-spacing: 0.03em;
-    color: #C9A24B;
+    color: #e3b23c;
     max-width: 40ch;
   }
 
@@ -266,7 +267,7 @@
   .channel-num {
     font-family: var(--mono);
     font-size: 12px;
-    color: #C9A24B;
+    color: #e3b23c;
     letter-spacing: 0.1em;
   }
   .channel-name {
@@ -424,6 +425,18 @@
   .else-box p { max-width: 56ch; }
   .else-box .dim { color: var(--gray); }
 
+
+  /* ---------- latest from the blog ---------- */
+  .latest { list-style:none; }
+  .latest li { display:grid; grid-template-columns:200px 1fr auto; gap:16px; align-items:baseline; padding:16px 10px; }
+  .latest li:hover { background:var(--faint); }
+  .latest .when { font-family:var(--mono); font-size:13px; color:var(--gray); }
+  .latest .name { font-weight:700; font-size:17px; }
+  .latest .desc { font-size:15px; display:block; color:var(--gray); }
+  .latest .link { font-family:var(--mono); font-size:13px; white-space:nowrap; }
+  .latest-more { display:flex; gap:12px; flex-wrap:wrap; margin-top:24px; }
+  @media (max-width:720px) { .latest li { grid-template-columns:1fr; gap:4px; } }
+
   /* ---------- footer ---------- */
   footer {
     border-top: 3px solid var(--ink);
@@ -454,6 +467,31 @@
     .grid { grid-template-columns: 1fr; }
   }
 </style>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style id="mydaily-look">
+/* mydaily.computer look: warm black, cream text, gold links, rounded font and corners. Layout unchanged. */
+:root{ --md-gold:#e3b23c; --md-line:#4a3b24; --md-bg:#0c0a07; --md-panel:#16120c; }
+body{ font-family:ui-rounded,"SF Pro Rounded","Nunito",system-ui,-apple-system,"Segoe UI",sans-serif; }
+a{ color:var(--md-gold); }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible{ outline-color:var(--md-gold); }
+button, input, select, textarea{ border-radius:10px; }
+input[type=range]{ border-radius:999px; accent-color:var(--md-gold); }
+input[type=checkbox], input[type=radio]{ accent-color:var(--md-gold); }
+/* dividers: bronze instead of stark white */
+section, footer, .post-head, .index-head, article h2{ border-top-color:var(--md-line) !important; }
+/* rounded boxes */
+.channel, .product, .else-box, .box, .tile, .channel-video, article blockquote, .reqform, .donate, .panel, .card, .controls, .stage, .preview, .result, .results, .summary{ border-radius:16px; }
+.product, .channel-video, .tile{ overflow:hidden; }
+.dropzone, .drop, #drop, .dz{ border-radius:16px; }
+.projects li, .tools li, .songs li, .latest li, .postlist li{ border-radius:12px; }
+/* pill buttons */
+.coffee, .badge, .product-buy, .dbtn, .box button, .reqform button{ border-radius:999px; }
+.coffee:hover, a.badge:hover, .product-buy:hover, .dbtn:hover, .box button:hover, .reqform button:hover, footer a:hover{
+  background:var(--md-gold) !important; color:var(--md-bg) !important; border-color:var(--md-gold) !important; }
+/* black-backed images sit on the warm black instead of showing a box */
+.hero-logo, .projects li.shot-row img{ mix-blend-mode:lighten; }
+.projects li.shot-row img{ border-radius:16px; border-color:var(--md-line); }
+</style>
 </head>
 <body>
 
@@ -483,13 +521,33 @@
           <li><a href="#videos">Videos</a></li>
           <li><a href="#bump">Bump</a></li>
           <li><a href="#art">Art</a></li>
-          <li><a href="#blog">Blog</a></li>
+          <li><a href="blog/">Blog</a></li>
           <li><a href="#else">Everything Else</a></li>
         </ul>
         <div class="device-home"></div>
       </nav>
     </div>
   </div>
+
+  <section id="latest">
+    <div class="wrap">
+      <p class="eyebrow">From the blog</p>
+      <h2>Latest</h2>
+      <p class="section-intro">A monthly newsletter, plus write-ups of builds and tools as they happen.</p>
+      <ul class="latest">
+        <li>
+          <span class="when">November 2026</span>
+          <span><span class="name">The DailyHobbyist Monthly: Issue 1</span><span class="desc">The catch-up issue: why this exists, two verses on love, a friend who built for the love of it, King Baldwin IV, and every tool and app in one place.</span></span>
+          <a class="link" href="blog/2026-11-issue-1.html">Read &rarr;</a>
+        </li>
+      </ul>
+      <div class="latest-more">
+        <a class="coffee" href="blog/">All posts</a>
+        <a class="coffee" href="blog/#signup">Get it by email</a>
+        <a class="coffee" href="feed.xml">RSS</a>
+      </div>
+    </div>
+  </section>
 
   <section id="tools">
     <div class="wrap">
@@ -680,8 +738,8 @@
 
   <section id="blog">
     <div class="wrap">
-      <p class="eyebrow">Since 2018</p>
-      <h2>Blog</h2>
+      <p class="eyebrow">2018 to 2023</p>
+      <h2>The Old Blog</h2>
       <p class="section-intro">Where it all started — years of trying unique hobbies and writing about them: butcherblock shelves, a backyard catio, biking to work for a month, blizzard time-lapses, and more. <a href="https://strangehobbiesblog.wordpress.com/">Read the archives &rarr;</a></p>
     </div>
   </section>
