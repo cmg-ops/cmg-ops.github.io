@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flag Hunt — DailyHobbyist</title>
+<meta name="description" content="A free world-map flag game: see a flag, tap the country. 195 countries, continent hints, facts for every flag.">
+<meta name="claude:search" content="A world map flag guessing game. A large flag is shown and the player taps the country on a zoomable world map that it belongs to; a toggle can show every country name on the map; correct countries turn green and reveal facts such as when the flag was adopted, capital, population and government. An optional continent-hint mode gives 10 points and a lasting region hint when a wrong guess is in the right continent or ocean region. A start screen picks the whole world or chosen regions, an optional mode blacks out countries already tried for a returning flag, and a light and dark theme switch is included. Wrong guesses send the flag to the back of the deck until all 195 countries are found, with a timer and a final score. Similar to a geography quiz or flag trivia.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--sea:light-dark(#bcd9ef,#0e2236);--land:light-dark(#f4efe3,#3a4352);--edge:light-dark(#ffffff,#1b2430);--off:light-dark(#d9d6cf,#29303b);--ok:#1f9d55;--bad:#e5322d;--ink:light-dark(#10161f,#eef2f6);--card:light-dark(#ffffff,#18202b);--mute:light-dark(#5b6573,#9aa6b5);--acc:#0a5cff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--sea);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow:hidden}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 16px;font-weight:600}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{display:grid;grid-template-rows:auto auto auto 1fr;height:100dvh;position:relative}
+header{display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--card);border-bottom:1px solid color-mix(in srgb,var(--ink) 12%,transparent);flex-wrap:wrap}
+header h1{font-size:20px;line-height:1.05;margin:0;font-weight:800;margin-inline-end:auto}
+.stat{font-size:14px;color:var(--mute);white-space:nowrap}.stat b{color:var(--ink);font-size:17px;font-variant-numeric:tabular-nums}
+#bar{height:6px;background:color-mix(in srgb,var(--ink) 10%,transparent)}#fill{height:100%;width:0;background:var(--ok);transition:width .4s}
+</style>
+<div id="app">
+<header>
+<h1><a href="/" style="color:inherit;text-decoration:none" title="Back to DailyHobbyist">&larr;</a> Flag hunt</h1>
+<span class="stat">Found <b id="found">0</b>/<span id="total">195</span></span>
+<span class="stat">Misses <b id="miss">0</b></span>
+<span class="stat">Time <b id="time">0:00</b></span>
+<span class="stat">Score <b id="score">0</b></span>
+<div class="tb"><button class="sec" id="names" aria-pressed="false">Names</button><button class="sec" id="theme">Theme: Auto</button><button class="sec" id="newg">New game</button></div>
+</header>
+<div id="bar"><div id="fill"></div></div>
+<div id="flagcard" hidden>
+<div id="flag" role="img" aria-label="Mystery flag"></div>
+<div class="side">
+<p>Which country flies this flag? Tap it on the map.</p>
+<span id="hintpill" hidden></span>
+<div id="msg"></div>
+<div class="row"><button class="sec" id="skip">Skip for now</button></div>
+</div>
+</div>
+
+<style>
+#stage{position:relative;overflow:hidden;grid-row:4}
+#map{width:100%;height:100%;display:block;touch-action:none}
+.c{fill:var(--land);stroke:var(--edge);stroke-width:.7px;vector-effect:non-scaling-stroke;cursor:pointer;transition:fill .25s}
+.c:hover{fill:color-mix(in srgb,var(--land) 80%,var(--acc))}
+.t{fill:var(--off);stroke:var(--edge);stroke-width:.5px;vector-effect:non-scaling-stroke}
+.dot{fill:var(--land);stroke:var(--ink);stroke-opacity:.55;vector-effect:non-scaling-stroke;cursor:pointer}
+.gone{fill:light-dark(#202326,#000)!important;stroke:light-dark(#000,#3a4352)!important;pointer-events:none}
+.out{fill:var(--off)!important;opacity:.3;pointer-events:none}.dot.out{display:none}
+.ok{fill:var(--ok)!important}.bad{fill:var(--bad)!important}.near{fill:#f2c200!important}
+#hintpill{display:inline-block;background:#ffd83d;color:#3a2e00;font-weight:700;font-size:14px;padding:4px 10px;border-radius:99px;margin-top:8px}#hintpill[hidden]{display:none}
+#msg.near{color:light-dark(#8a6d00,#ffd83d)}
+#mode{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px;color:var(--mute);min-height:32px;cursor:pointer}#mode input{width:18px;height:18px;accent-color:var(--acc)}
+.lbl2{fill:var(--ink);fill-opacity:.75;paint-order:stroke;stroke:var(--land);stroke-width:3px;stroke-linejoin:round;font-weight:600;text-anchor:middle;pointer-events:none;vector-effect:non-scaling-stroke}
+#names[aria-pressed=true]{background:var(--acc);color:#fff}
+.tb{display:flex;gap:6px;flex-wrap:wrap}.tb button{min-height:38px;padding:0 12px;font-size:14px}
+.lbl{fill:#fff;paint-order:stroke;stroke:#0b4d29;stroke-width:3px;stroke-linejoin:round;font-weight:800;text-anchor:middle;pointer-events:none;vector-effect:non-scaling-stroke}
+#flagcard{position:absolute;top:74px;left:12px;z-index:2;background:var(--card);border-radius:18px;padding:12px;box-shadow:0 10px 30px rgb(0 0 0/.18);width:min(320px,calc(100% - 24px))}
+#flag{margin-bottom:4px}#flagcard p{margin:8px 0 4px;font-size:14px;color:var(--mute)}
+#flag{display:block;width:100%;aspect-ratio:4/3;border-radius:8px;box-shadow:inset 0 0 0 1px rgb(0 0 0/.12);background:var(--off) center/cover no-repeat}
+.row{display:flex;gap:8px;margin-top:10px}
+.row button{flex:1}
+.pri{background:var(--acc);color:#fff}.sec{background:color-mix(in srgb,var(--ink) 9%,transparent);color:var(--ink)}
+#msg{min-height:22px;margin-top:8px;font-size:14px;font-weight:600}
+#msg.bad{color:var(--bad)}
+#zoom{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;gap:6px}
+#zoom button{width:44px;padding:0;background:var(--card);color:var(--ink);box-shadow:0 4px 14px rgb(0 0 0/.15);font-size:22px}
+#hint{position:absolute;left:12px;bottom:12px;font-size:13px;color:var(--mute);background:color-mix(in srgb,var(--card) 85%,transparent);padding:6px 10px;border-radius:10px;max-width:calc(100% - 90px)}
+#load{position:absolute;inset:0;display:grid;place-items:center;font-weight:600;color:var(--mute)}
+#flagcard .side{display:block}
+@media(max-width:640px){#flagcard{position:static;width:auto;border-radius:0;box-shadow:none;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:12px;align-items:center;border-bottom:1px solid color-mix(in srgb,var(--ink) 12%,transparent)}#flagcard[hidden]{display:none}#flagcard p{display:block;margin:0 0 4px;font-size:13px}#flagcard .row{margin-top:4px}#msg{margin-top:0;font-size:13px}header{gap:6px 12px}header h1{font-size:17px;flex:1 1 auto}.tb{order:1}.tb button{min-height:36px;padding:0 10px}.stat{order:2}.stat b{font-size:15px}}
+</style>
+<div id="stage">
+<svg id="map" aria-label="World map"></svg>
+<div id="load">Loading map and flags…</div>
+<div id="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zr" aria-label="Reset view" style="font-size:15px">⤢</button></div>
+<div id="hint">Pinch or scroll to zoom, drag to pan. Tiny countries are dots.</div>
+</div>
+</div>
+
+<style>
+.sheet{position:fixed;inset:0;background:rgb(0 0 0/.45);display:grid;place-items:center;padding:16px;z-index:5}
+.sheet[hidden]{display:none}
+.box{background:var(--card);border-radius:20px;max-width:560px;width:100%;max-height:calc(100dvh - 32px);overflow:auto;padding:20px;box-shadow:0 20px 60px rgb(0 0 0/.35)}
+.box h2{font-size:34px;line-height:1.05;margin:6px 0 2px;font-weight:800}
+.box .o{color:var(--mute);font-size:14px;margin:0 0 14px}
+.box .tag{display:inline-block;background:var(--ok);color:#fff;font-weight:700;font-size:13px;padding:3px 10px;border-radius:99px}
+.big{width:100%;aspect-ratio:4/3;max-height:240px;border-radius:10px;background:center/contain no-repeat;margin-bottom:12px}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:0 0 16px;font-size:15px}
+dt{color:var(--mute)}dd{margin:0;font-weight:600}
+.fine{font-size:13px;color:var(--mute);margin:0 0 12px}
+.nums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
+.nums div{background:color-mix(in srgb,var(--ink) 6%,transparent);border-radius:14px;padding:12px}
+.nums b{display:block;font-size:30px;line-height:1.1}
+.nums span{font-size:13px;color:var(--mute)}
+.regs{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin:0 0 14px}
+.regs label,.opts label{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--ink) 6%,transparent);min-height:44px;cursor:pointer}
+.regs b{margin-inline-start:auto;color:var(--mute);font-weight:600}
+.opts{display:grid;gap:8px;margin:0 0 12px}.opts label{align-items:flex-start;font-size:14px}.opts span b{display:block;font-size:15px}
+.regs input,.opts input{width:20px;height:20px;flex:none;accent-color:var(--acc);margin-top:2px}
+#sgo:disabled{opacity:.45;cursor:default}
+</style>
+<div class="sheet" id="info" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="iname">
+<span class="tag" id="itag">Correct</span>
+<h2 id="iname"></h2><p class="o" id="ioff"></p>
+<div class="big" id="iflag"></div>
+<dl id="idl"></dl>
+<p class="fine">Population and government are approximate, as of 2025.</p>
+<button class="pri" id="next" style="width:100%">Next flag</button>
+</div></div>
+
+<div class="sheet" id="done" hidden><div class="box" role="dialog" aria-modal="true">
+<span class="tag" id="dtag">All 195 found</span>
+<h2 id="dtitle">You flagged the whole world</h2>
+<div class="nums" id="dnums"></div>
+<p class="fine">Score: 100 points for a first-try find, 50 on the second, 25 on the third, 10 after that.</p>
+<button class="pri" id="again" style="width:100%">New game</button>
+</div></div>
+
+<div class="sheet" id="start" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="stitle">
+<h2 id="stitle">New game</h2>
+<p class="o">Play the whole world, or tick the regions you want.</p>
+<div class="row" style="margin:0 0 10px"><button class="sec" id="allw">Whole world (195)</button><button class="sec" id="noner">Clear all</button></div>
+<div class="regs" id="regs"></div>
+<div class="opts">
+<label><input type="checkbox" id="optHints"><span><b>Continent hints</b>A wrong guess in the right region scores 10 and leaves a hint on that flag.</span></label>
+<label><input type="checkbox" id="optBlack"><span><b>Black out wrong picks</b>When a flag comes back, countries you already tried for it are blacked out.</span></label>
+</div>
+<div class="row"><button class="sec" id="scancel">Keep playing</button><button class="pri" id="sgo">Start</button></div>
+</div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const KEY='flaghunt-v1';
+let CONT=true;try{CONT=localStorage.getItem('flaghunt-cont')!=='0'}catch(e){}
+const ISL={Pacific:'FJI KIR MHL FSM NRU PLW WSM SLB TON TUV VUT',Atlantic:'CPV STP',Indian:'MDV SYC MUS COM MDG'};
+const reg=id=>{const c=C[id];for(const k in ISL)if(ISL[k].includes(c.a3))return k==='Indian'?'Indian Ocean islands':k+' islands';if(c.r==='Oceania')return 'Australia & New Zealand';if(c.r==='Americas')return c.sr==='South America'?'South America':'North & Central America';return c.r};
+const REGIONS=['Africa','Asia','Europe','North & Central America','South America','Australia & New Zealand','Pacific islands','Atlantic islands','Indian Ocean islands'];
+let INPLAY=new Set(),BEST={};try{BEST=JSON.parse(localStorage.getItem('flaghunt-best'))||{}}catch(e){}
+const opt=k=>S&&S.opts?!!S.opts[k]:(k==='hints'?CONT:false);
+const bkey=()=>S.regions?S.regions.slice().sort().join('|'):'world';
+const ROOT=document.documentElement;let VIEW=ROOT.getAttribute('data-theme'),THEME='auto';try{THEME=localStorage.getItem('flaghunt-theme')||'auto'}catch(e){}
+let NAMES=false;try{NAMES=localStorage.getItem('flaghunt-names')==='1'}catch(e){}
+let C={},CENT={},F={},S=null,tick=null,flagURL={},paused=false;
+const pts=m=>m===0?100:m===1?50:m===2?25:10;
+const fmt=ms=>{const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')};
+const fmtPop=p=>p>=1?(p>=100?Math.round(p):p.toFixed(1).replace(/\.0$/,''))+' million':p>=0.001?Math.round(p*1000).toLocaleString()+',000':Math.round(p*1e6).toLocaleString();
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const fresh=(regs,opts)=>{const ids=Object.keys(C).filter(id=>!regs||regs.includes(reg(id)));return{q:shuffle(ids),total:ids.length,regions:regs||null,opts:opts||{hints:CONT,blackout:false},done:{},m:{},hint:{},wrong:{},close:0,miss:0,ms:0,score:0}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const furl=a2=>'https://cdn.jsdelivr.net/npm/flag-icons@7.8.0/flags/4x3/'+a2+'.svg';
+
+async function getJSON(u){const r=await fetch(u);return r.json()}
+
+const svg=d3.select('#map'),g=svg.append('g');
+let proj,path,zoom,k=1,dots,labels;
+
+let TOPO;
+function draw(topo){
+  TOPO=topo;g.selectAll('*').remove();g.attr('transform',null);svg.call(d3.zoom().transform,d3.zoomIdentity);k=1;
+  const w=$('stage').clientWidth,h=$('stage').clientHeight;
+  const feats=topojson.feature(topo,topo.objects.countries).features;
+  const W=Math.max(w,Math.min(h*1.5,w*2.6)),x0=(w-W)/2;
+  proj=d3.geoNaturalEarth1().fitExtent([[x0+(w>900?340:8),8],[x0+W-8,h-8]],{type:'Sphere'});
+  path=d3.geoPath(proj);
+  g.append('path').attr('d',path({type:'Sphere'})).attr('fill','var(--sea)');
+  g.append('path').attr('d',path(d3.geoGraticule10())).attr('fill','none').attr('stroke','var(--edge)').attr('stroke-opacity',.35).attr('vector-effect','non-scaling-stroke');
+  const have=new Set();
+  g.selectAll('path.x').data(feats).join('path')
+    .attr('class',d=>C[d.id]?'c':'t').attr('d',path).attr('data-id',d=>d.id)
+    .on('click',(e,d)=>guess(d.id));
+  feats.forEach(f=>{if(C[f.id])have.add(f.id)});
+  const small=[];
+  Object.values(C).forEach(c=>{
+    const f=feats.find(x=>x.id===c.id);
+    if(!f){small.push({id:c.id,p:proj([c.ll[1],c.ll[0]])});return}
+    if(c.area<6000||path.area(f)<6)small.push({id:c.id,p:proj(c.lp||[c.ll[1],c.ll[0]])});
+  });
+  dots=g.selectAll('circle').data(small).join('circle').attr('class','dot').attr('data-id',d=>d.id)
+    .attr('cx',d=>d.p[0]).attr('cy',d=>d.p[1]).on('click',(e,d)=>guess(d.id));
+  labels=g.append('g');
+  CENT={};feats.forEach(f=>{const c=C[f.id];if(c){const a=path.area(f);CENT[f.id]={p:c.lp?proj(c.lp):largestCentroid(f),a}}});
+  small.forEach(s=>CENT[s.id]={p:s.p,a:.5,a0:CENT[s.id]?.a,dot:1});
+  zoom=d3.zoom().scaleExtent([1,60]).translateExtent([[x0-40,-40],[x0+W+40,h+40]]).on('zoom',e=>{k=e.transform.k;g.attr('transform',e.transform);sizeMarks()});
+  svg.call(zoom).on('dblclick.zoom',null);
+  sizeMarks();
+}
+function largestCentroid(f){
+  if(f.geometry.type!=='MultiPolygon')return path.centroid(f);
+  let best=null,ba=-1;f.geometry.coordinates.forEach(c=>{const p={type:'Polygon',coordinates:c},a=path.area(p);if(a>ba){ba=a;best=p}});return path.centroid(best);
+}
+let raf=0;
+function sizeMarks(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;layout()})}
+function layout(){
+  dots.attr('r',d=>(CENT[d.id]&&CENT[d.id].big?3.5:5.5)/k).attr('stroke-width',1);
+  const t=d3.zoomTransform(svg.node()),W=svg.node().clientWidth,H=svg.node().clientHeight,placed=[];
+  const fsz=d=>Math.min(14,Math.max(10.5,Math.sqrt(CENT[d].a)/5+Math.log2(k)));
+  const nodes=labels.selectAll('text').nodes().map(n=>({n,d:n.__data__})).sort((a,b)=>(S.done[b.d]?1:0)-(S.done[a.d]?1:0)||CENT[b.d].a-CENT[a.d].a);
+  nodes.forEach(({n,d})=>{
+    const c=CENT[d],f=fsz(d),w=C[d].n.length*f*.56+6,h=f*1.25;
+    const bx=c.p[0]*t.k+t.x,by=c.p[1]*t.k+t.y;
+    const cand=c.dot?[[0,-h*.95],[0,h*.95],[w/2+9,0],[-w/2-9,0]]:[[0,0],[0,-h],[0,h]];
+    let ok=c.dot?t.k>=2.5:Math.sqrt(c.a)*t.k>=f*1.2,pick=null;
+    if(ok)for(const [ox,oy] of cand){
+      const sx=bx+ox,sy=by+oy,box=[sx-w/2,sy-h/2,sx+w/2,sy+h/2];
+      if(!(box[2]>0&&box[0]<W&&box[3]>0&&box[1]<H))continue;
+      if(placed.some(q=>box[0]<q[2]&&box[2]>q[0]&&box[1]<q[3]&&box[3]>q[1]))continue;
+      pick=[ox,oy];placed.push(box);break;
+    }
+    if(c.dot)c.big=c.a0&&Math.sqrt(c.a0)*t.k>18;
+    n.setAttribute('display',pick?'inline':'none');
+    if(pick){n.setAttribute('font-size',f/t.k);n.setAttribute('dx',pick[0]/t.k);n.setAttribute('dy',pick[1]/t.k)}
+  });
+}
+function paint(){
+  g.selectAll('[data-id]').classed('ok',function(){return S.done[this.dataset.id]});
+  const ids=(NAMES?Object.keys(CENT):Object.keys(S.done)).filter(id=>CENT[id]?.p&&INPLAY.has(id));
+  labels.selectAll('text').data(ids,d=>d).join('text').attr('class',d=>S.done[d]?'lbl':'lbl2')
+    .attr('x',d=>CENT[d].p[0]).attr('y',d=>CENT[d].p[1]).attr('dominant-baseline','central').text(d=>C[d].n);
+  sizeMarks();
+  const n=Object.keys(S.done).length;
+  $('found').textContent=n;$('miss').textContent=S.miss;$('score').textContent=S.score.toLocaleString();
+  $('total').textContent=S.total;$('fill').style.width=n/S.total*100+'%';
+}
+function showFlag(){
+  const id=S.q[0];if(!id)return;
+  $('flag').style.backgroundImage=`url("${furl(C[id].a2)}")`;
+  $('msg').textContent='';$('msg').className='';
+  const bad=opt('blackout')?(S.wrong[id]||[]):[];g.selectAll('[data-id]').classed('gone',function(){return bad.includes(this.dataset.id)});
+  const h=S.hint&&S.hint[id];$('hintpill').hidden=!(h&&opt('hints'));$('hintpill').textContent='Hint: '+(h||'');
+}
+function flash(id,near){
+  const cl=near?'near':'bad',el=g.selectAll(`[data-id="${id}"]`).classed(cl,true);
+  setTimeout(()=>el.classed(cl,false),near?1100:700);
+}
+function guess(id){
+  if(paused||!S.q.length)return;
+  const want=S.q[0];
+  if(!C[id]||!INPLAY.has(id))return;
+  if(opt('blackout')&&(S.wrong[want]||[]).includes(id))return;
+  if(S.done[id]){$('msg').textContent='Already found — try another.';$('msg').className='';return}
+  if(id===want){
+    S.score+=pts(S.m[want]||0);S.done[want]=1;S.q.shift();g.selectAll('.gone').classed('gone',false);paint();save();openInfo(want);
+  }else{
+    const near=opt('hints')&&reg(id)===reg(want);
+    flash(id,near);S.m[want]=(S.m[want]||0)+1;S.wrong=S.wrong||{};(S.wrong[want]=S.wrong[want]||[]).includes(id)||S.wrong[want].push(id);
+    if(near){S.close=(S.close||0)+1;S.score+=10;S.hint=S.hint||{};S.hint[want]=reg(want);$('msg').textContent='Close — right region, wrong country. +10. The hint stays with this flag.';$('msg').className='near';$('hintpill').textContent='Hint: '+reg(want);$('hintpill').hidden=false}
+    else{S.miss++;$('msg').textContent='Not that one. This flag goes back in the deck.';$('msg').className='bad'}
+    S.q.push(S.q.shift());
+    paint();save();setTimeout(showFlag,near?1600:900);
+  }
+}
+function openInfo(id){
+  paused=true;const c=C[id];
+  $('iname').textContent=c.n;$('ioff').textContent=c.o;
+  const m=S.m[id]||0;$('itag').textContent=m?`Found after ${m} miss${m>1?'es':''} · +${pts(m)}`:'First try · +100';
+  $('iflag').style.backgroundImage=`url("${furl(c.a2)}")`;
+  const rows=[['Flag adopted',c.ad],['Capital',c.cap||'—'],['Region',c.sr||c.r],['Population',fmtPop(c.p)],['Government',c.g],['Languages',c.lang],['Currency',c.cur],['Area',Math.round(c.area).toLocaleString()+' km² ('+Math.round(c.area*0.386102).toLocaleString()+' sq mi)'],['Coastline',c.land?'Landlocked':'Has a coast']];
+  $('idl').innerHTML='';rows.forEach(([a,b])=>{const t=document.createElement('dt'),d=document.createElement('dd');t.textContent=a;d.textContent=b;$('idl').append(t,d)});
+  $('info').hidden=false;$('next').focus();
+}
+function closeInfo(){
+  $('info').hidden=true;paused=false;
+  if(!S.q.length)finish();else showFlag();
+}
+function finish(){
+  paused=true;
+  const acc=Math.round(S.total/(S.total+S.miss)*100),key=bkey(),old=BEST[key];
+  const best=!old||S.score>old.score||(S.score===old.score&&S.ms<old.ms);
+  if(best){BEST[key]={score:S.score,ms:S.ms};try{localStorage.setItem('flaghunt-best',JSON.stringify(BEST))}catch(e){}}
+  save();
+  $('dtag').textContent=`All ${S.total} found`;
+  $('dtitle').textContent=S.regions?'You finished '+S.regions.join(', '):'You flagged the whole world';
+  const n=[[S.score.toLocaleString(),best?'Score · new best':'Score'],[fmt(S.ms),'Total time'],[S.miss,'Misses'],[S.close||0,'Close calls (+10 each)'],[acc+'%','Accuracy']];
+  if(!best)n.push([old.score.toLocaleString(),'Best for this map']);
+  $('dnums').innerHTML='';n.forEach(([a,b])=>{const d=document.createElement('div'),x=document.createElement('b'),s=document.createElement('span');x.textContent=a;s.textContent=b;d.append(x,s);$('dnums').append(d)});
+  $('done').hidden=false;
+}
+function applyScope(){
+  INPLAY=new Set(Object.keys(C).filter(id=>!S.regions||S.regions.includes(reg(id))));
+  g.selectAll('[data-id]').classed('out',function(){return !INPLAY.has(this.dataset.id)});
+}
+function fitScope(anim){
+  const sel=anim?svg.transition().duration(600):svg;
+  if(!S.regions){sel.call(zoom.transform,d3.zoomIdentity);return}
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  INPLAY.forEach(id=>{const c=CENT[id];if(!c||!c.p)return;const r=c.dot?4:Math.sqrt(c.a)/2.2;x0=Math.min(x0,c.p[0]-r);y0=Math.min(y0,c.p[1]-r);x1=Math.max(x1,c.p[0]+r);y1=Math.max(y1,c.p[1]+r)});
+  if(x0>x1)return;
+  const w=svg.node().clientWidth,h=svg.node().clientHeight,L=w>900?340:0,bw=Math.max(x1-x0,20),bh=Math.max(y1-y0,20);
+  const kk=Math.max(1,Math.min(12,.8*Math.min((w-L)/bw,h/bh)));
+  sel.call(zoom.transform,d3.zoomIdentity.translate(L+(w-L)/2-kk*(x0+x1)/2,h/2-kk*(y0+y1)/2).scale(kk));
+}
+function openStart(){
+  paused=true;$('info').hidden=true;$('done').hidden=true;
+  const cur=S&&S.regions,o=S&&S.opts||{hints:CONT,blackout:false};
+  const cnt={};Object.keys(C).forEach(id=>{const r=reg(id);cnt[r]=(cnt[r]||0)+1});
+  $('regs').innerHTML='';
+  REGIONS.forEach((r,i)=>{const l=document.createElement('label'),c=document.createElement('input'),t=document.createElement('span'),b=document.createElement('b');c.type='checkbox';c.id='rg'+i;c.value=r;c.checked=!cur||cur.includes(r);c.onchange=scount;t.textContent=r;b.textContent=cnt[r]||0;l.append(c,t,b);$('regs').append(l)});
+  $('optHints').checked=!!o.hints;$('optBlack').checked=!!o.blackout;
+  $('scancel').hidden=!(S&&S.q&&S.q.length&&Object.keys(S.done).length+S.miss+(S.close||0)>0);
+  scount();$('start').hidden=false;$('sgo').focus();
+}
+function picked(){return [...$('regs').querySelectorAll('input:checked')].map(x=>x.value)}
+function scount(){
+  const p=picked(),n=Object.keys(C).filter(id=>p.includes(reg(id))).length;
+  $('sgo').disabled=!n;$('sgo').textContent=n?`Start · ${n} flag${n>1?'s':''}`:'Pick a region';
+}
+function begin(){
+  const p=picked();if(!p.length)return;
+  S=fresh(p.length===REGIONS.length?null:p,{hints:$('optHints').checked,blackout:$('optBlack').checked});
+  $('start').hidden=true;paused=false;save();applyScope();paint();showFlag();fitScope(true);
+}
+function setTheme(){
+  if(THEME==='auto'){VIEW?ROOT.setAttribute('data-theme',VIEW):ROOT.removeAttribute('data-theme')}else ROOT.setAttribute('data-theme',THEME);
+  $('theme').textContent='Theme: '+(THEME==='auto'?'Auto':THEME==='light'?'Light':'Dark');
+}
+new MutationObserver(()=>{const v=ROOT.getAttribute('data-theme');if(THEME==='auto')VIEW=v;else if(v!==THEME){VIEW=v;ROOT.setAttribute('data-theme',THEME)}}).observe(ROOT,{attributes:true,attributeFilter:['data-theme']});
+function start(saved){
+  const ok=saved&&saved.q&&saved.done&&saved.q.length;
+  if(saved&&saved.best&&!BEST.world){BEST.world=saved.best;try{localStorage.setItem('flaghunt-best',JSON.stringify(BEST))}catch(e){}}
+  S=ok?saved:fresh(null);
+  S.opts=S.opts||{hints:CONT,blackout:false};S.wrong=S.wrong||{};S.regions=S.regions||null;S.total=S.total||S.q.length+Object.keys(S.done).length;
+  $('flagcard').hidden=false;$('load').remove();
+  applyScope();paint();
+  if(ok){showFlag();fitScope(false)}else openStart();
+  save();
+  let last=Date.now();
+  clearInterval(tick);tick=setInterval(()=>{const now=Date.now();if(!paused&&!document.hidden&&S.q.length)S.ms+=now-last;last=now;$('time').textContent=fmt(S.ms);if(now%5000<1000)save()},500);
+  window.claude?.hot?.snapshot?.(()=>S);
+}
+$('next').onclick=closeInfo;
+setTheme();$('theme').onclick=()=>{THEME=THEME==='auto'?'light':THEME==='light'?'dark':'auto';try{localStorage.setItem('flaghunt-theme',THEME)}catch(e){}setTheme()};
+$('newg').onclick=openStart;$('again').onclick=openStart;$('sgo').onclick=begin;
+$('scancel').onclick=()=>{$('start').hidden=true;paused=false};
+$('allw').onclick=()=>{$('regs').querySelectorAll('input').forEach(x=>x.checked=true);scount()};
+$('noner').onclick=()=>{$('regs').querySelectorAll('input').forEach(x=>x.checked=false);scount()};
+const setNames=()=>{$('names').setAttribute('aria-pressed',NAMES);$('names').textContent=NAMES?'Names on':'Names'};setNames();
+$('names').onclick=()=>{NAMES=!NAMES;setNames();try{localStorage.setItem('flaghunt-names',NAMES?'1':'0')}catch(e){}if(S)paint()};
+$('skip').onclick=()=>{if(paused||S.q.length<2)return;S.q.push(S.q.shift());save();showFlag()};
+$('zin').onclick=()=>svg.transition().call(zoom.scaleBy,2);
+$('zout').onclick=()=>svg.transition().call(zoom.scaleBy,.5);
+$('zr').onclick=()=>fitScope(true);
+let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(TOPO&&S){draw(TOPO);applyScope();paint();fitScope(false);if(S.q.length)showFlag()}},250)});
+addEventListener('keydown',e=>{if(e.key==='Enter'&&!$('info').hidden)closeInfo()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('start').hidden&&!$('scancel').hidden){$('start').hidden=true;paused=false}});
+
+(async()=>{
+  try{
+    const [topo,cs]=await Promise.all([getJSON('https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-50m.json'),getJSON('countries.json')]);
+    topo.objects.countries.geometries=topo.objects.countries.geometries.filter(x=>x.id!=='010');
+    cs.forEach(c=>C[c.id]=c);
+    draw(topo);
+    let saved=null;try{saved=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+    const hot=window.claude?.hot;
+    if(hot?.ready)hot.ready(d=>start(d&&d.q?d:saved));else start(hot?.data?.q?hot.data:saved);
+  }catch(err){$('load').textContent='Could not load the game data. Try reloading.';console.error(err)}
+})();
+}
+</script>
+</body>
+</html>
