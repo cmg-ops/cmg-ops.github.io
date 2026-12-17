@@ -57,6 +57,7 @@ header h1{font-size:20px;line-height:1.05;margin:0;font-weight:800;margin-inline
 .gone{fill:light-dark(#202326,#000)!important;stroke:light-dark(#000,#6a778c)!important;pointer-events:none}
 .out{fill:var(--off)!important;opacity:.3;pointer-events:none}.dot.out{display:none}
 .ok{fill:var(--ok)!important}.bad{fill:var(--bad)!important}.near{fill:#f2c200!important}
+.ok.gone{fill:url(#hatch)!important}
 #hintpill{display:inline-block;background:#ffd83d;color:#3a2e00;font-weight:700;font-size:14px;padding:4px 10px;border-radius:99px;margin-top:8px}#hintpill[hidden]{display:none}
 #msg.near{color:light-dark(#8a6d00,#ffd83d)}
 #mode{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px;color:var(--mute);min-height:32px;cursor:pointer}#mode input{width:18px;height:18px;accent-color:var(--acc)}
@@ -133,7 +134,7 @@ dt{color:var(--mute)}dd{margin:0;font-weight:600}
 <div class="regs" id="regs"></div>
 <div class="opts">
 <label><input type="checkbox" id="optHints"><span><b>Continent hints</b>A wrong guess in the right region scores 10 and leaves a hint on that flag.</span></label>
-<label><input type="checkbox" id="optBlack"><span><b>Black out wrong picks</b>When a flag comes back, countries you already tried for it are blacked out.</span></label>
+<label><input type="checkbox" id="optBlack"><span><b>Black out wrong picks</b>When a flag comes back, countries you already tried for it are blacked out (striped if you already found them), and once its region is known everything outside that region is blacked out too.</span></label>
 </div>
 <div class="row"><button class="sec" id="scancel">Keep playing</button><button class="pri" id="sgo">Start</button></div>
 </div></div>
@@ -164,7 +165,9 @@ const furl=a2=>'https://cdn.jsdelivr.net/npm/flag-icons@7.8.0/flags/4x3/'+a2+'.s
 
 async function getJSON(u){const r=await fetch(u);return r.json()}
 
-const svg=d3.select('#map'),g=svg.append('g');
+const svg=d3.select('#map');
+svg.append('defs').html('<pattern id="hatch" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)"><rect width="6" height="6" fill="#111"/><rect width="3" height="6" fill="#1f9d55"/></pattern>');
+const g=svg.append('g');
 let proj,path,zoom,k=1,dots,labels;
 
 let TOPO;
@@ -205,6 +208,7 @@ let raf=0;
 function sizeMarks(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;layout()})}
 function layout(){
   dots.attr('r',d=>(CENT[d.id]&&CENT[d.id].big?3.5:5.5)/k).attr('stroke-width',1);
+  svg.select('#hatch').attr('width',6/k).attr('height',6/k).selectAll('rect').attr('height',6/k).attr('width',(d,i,n)=>i?3/k:6/k);
   const t=d3.zoomTransform(svg.node()),W=svg.node().clientWidth,H=svg.node().clientHeight,placed=[];
   const fsz=d=>Math.min(14,Math.max(10.5,Math.sqrt(CENT[d].a)/5+Math.log2(k)));
   const nodes=labels.selectAll('text').nodes().map(n=>({n,d:n.__data__})).sort((a,b)=>(S.done[b.d]?1:0)-(S.done[a.d]?1:0)||CENT[b.d].a-CENT[a.d].a);
@@ -238,7 +242,8 @@ function showFlag(){
   const id=S.q[0];if(!id)return;
   $('flag').style.backgroundImage=`url("${furl(C[id].a2)}")`;
   $('msg').textContent='';$('msg').className='';
-  const bad=opt('blackout')?(S.wrong[id]||[]):[];g.selectAll('[data-id]').classed('gone',function(){return bad.includes(this.dataset.id)});
+  const hr=opt('blackout')&&opt('hints')&&S.hint&&S.hint[id];
+  const bad=opt('blackout')?(S.wrong[id]||[]).concat(hr?[...INPLAY].filter(x=>reg(x)!==hr):[]):[];g.selectAll('[data-id]').classed('gone',function(){return bad.includes(this.dataset.id)});
   const h=S.hint&&S.hint[id];$('hintpill').hidden=!(h&&opt('hints'));$('hintpill').textContent='Hint: '+(h||'');
 }
 function flash(id,near){
@@ -250,6 +255,7 @@ function guess(id){
   const want=S.q[0];
   if(!C[id]||!INPLAY.has(id))return;
   if(opt('blackout')&&(S.wrong[want]||[]).includes(id))return;
+  if(opt('blackout')&&opt('hints')&&S.hint&&S.hint[want]&&reg(id)!==S.hint[want])return;
   if(S.done[id]){$('msg').textContent='Already found — try another.';$('msg').className='';return}
   if(id===want){
     S.score+=pts(S.m[want]||0);S.done[want]=1;S.q.shift();g.selectAll('.gone').classed('gone',false);paint();save();openInfo(want);
